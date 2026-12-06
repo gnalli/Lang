@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
             headers: { Accept: "image/*" },
             redirect: "error",
             signal,
-            next: { revalidate: 86_400 },
+            cache: "no-store",
         })
     } catch {
         return new NextResponse(null, { status: signal.aborted ? 504 : 502 })

@@ -26,12 +26,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/about`, changeFrequency: "monthly", priority: 0.5 },
   ]
 
-  const posts: MetadataRoute.Sitemap = allBlogs.map((b) => ({
-    url: `${base}/blog/${b.slug}`,
-    lastModified: new Date(b.updated ?? b.date),
-    changeFrequency: "weekly" as const,
-    priority: 0.8,
-  }))
+  const posts: MetadataRoute.Sitemap = allBlogs.map((b) => {
+    const ts = Date.parse(b.updated ?? b.date)
+    return {
+      url: `${base}/blog/${encodeURIComponent(b.slug)}`,
+      ...(Number.isFinite(ts) ? { lastModified: new Date(ts) } : {}),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    }
+  })
 
   return [...staticEntries, ...posts]
 }

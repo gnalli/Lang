@@ -1,3 +1,7 @@
+:root {
+  color-scheme: light;
+}
+
 main {
   --primary-default: 54, 68, 55;
   --bg-default: 248, 244, 238;
@@ -32,15 +36,15 @@ main {
   --color-prettylights-syntax-sublimelinter-gutter-mark: #5d6c7b;
   --color-prettylights-syntax-constant-other-reference-link: #364437;
   --color-btn-text: #252525;
-  --color-btn-bg: #fefefb;
-  --color-btn-border: rgb(232 224 212);
+  --color-btn-bg: #f0ebe3;
+  --color-btn-border: rgb(37 37 37 / 18%);
   --color-btn-shadow: 0 0 transparent;
   --color-btn-inset-shadow: 0 0 transparent;
-  --color-btn-hover-bg: rgb(240 235 227);
-  --color-btn-hover-border: rgb(232 224 212);
-  --color-btn-active-bg: rgb(235 228 216);
+  --color-btn-hover-bg: #e6dfd3;
+  --color-btn-hover-border: rgb(37 37 37 / 28%);
+  --color-btn-active-bg: #dfd6c7;
   --color-btn-active-border: rgb(54 68 55);
-  --color-btn-selected-bg: rgb(235 228 216);
+  --color-btn-selected-bg: #dfd6c7;
   --color-btn-primary-text: rgb(254 254 251);
   --color-btn-primary-bg: rgb(54 68 55);
   --color-btn-primary-border: rgb(54 68 55);
@@ -54,19 +58,21 @@ main {
   --color-btn-primary-disabled-bg: rgb(54 68 55 / 50%);
   --color-btn-primary-disabled-border: rgb(54 68 55 / 50%);
   --color-action-list-item-default-hover-bg: rgb(235 228 216 / 80%);
-  --color-segmented-control-bg: #f3ede4;
-  --color-segmented-control-button-bg: #fefefb;
-  --color-segmented-control-button-selected-border: rgb(232 224 212);
+  --color-segmented-control-bg: #ede6da;
+  --color-segmented-control-button-bg: #fffdf9;
+  --color-segmented-control-button-selected-border: rgb(37 37 37 / 20%);
   --color-fg-default: rgb(37 37 37);
-  --color-fg-muted: rgb(93 108 123);
-  --color-fg-subtle: rgb(93 108 123 / 70%);
+  --color-fg-muted: rgb(78 92 106);
+  --color-fg-subtle: rgb(93 108 123 / 80%);
+  --color-fg-on-emphasis: #fefefb;
   --color-canvas-default: transparent;
-  --color-canvas-overlay: #fefefb;
-  --color-canvas-inset: #fefefb;
-  --color-canvas-subtle: #f3ede4;
-  --color-border-default: rgb(232 224 212);
-  --color-border-muted: rgb(232 224 212 / 60%);
-  --color-neutral-muted: rgb(232 224 212 / 50%);
+  --color-canvas-overlay: #fffdf9;
+  --color-canvas-inset: #f5efe6;
+  --color-canvas-subtle: #ede6da;
+  --color-border-default: rgb(37 37 37 / 18%);
+  --color-border-muted: rgb(37 37 37 / 12%);
+  --color-neutral-muted: rgb(37 37 37 / 10%);
+  --color-neutral-subtle: rgb(37 37 37 / 6%);
   --color-accent-fg: rgb(54 68 55);
   --color-accent-emphasis: rgb(54 68 55);
   --color-accent-muted: rgb(54 68 55 / 40%);
@@ -92,7 +98,20 @@ main {
 
 .gsc-comment-box,
 .gsc-comment {
-  background-color: #fefefb;
+  background-color: #fffdf9;
+  border-color: var(--color-border-default);
+  box-shadow: 0 1px 3px rgb(37 37 37 / 6%);
+}
+
+.gsc-comment-box-textarea,
+.gsc-comment-box .gsc-textarea {
+  background-color: var(--color-canvas-inset);
+  color: var(--color-fg-default);
+  border-color: var(--color-border-default);
+}
+
+.gsc-header {
+  color: var(--color-fg-muted);
 }
 
 .gsc-comment:not(.gsc-reply-box) .gsc-replies {

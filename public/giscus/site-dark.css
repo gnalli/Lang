@@ -1,3 +1,7 @@
+:root {
+  color-scheme: dark;
+}
+
 main {
   --color-prettylights-syntax-comment: #a8a89e;
   --color-prettylights-syntax-constant: #f8f4ee;
@@ -61,10 +65,10 @@ main {
   --color-fg-on-emphasis: #252525;
   --color-canvas-default: transparent;
   --color-canvas-overlay: #2c2e2c;
-  --color-canvas-inset: #2c2e2c;
+  --color-canvas-inset: #252525;
   --color-canvas-subtle: #323432;
-  --color-border-default: rgb(248 244 238 / 12%);
-  --color-border-muted: rgb(248 244 238 / 8%);
+  --color-border-default: rgb(248 244 238 / 16%);
+  --color-border-muted: rgb(248 244 238 / 10%);
   --color-neutral-muted: rgb(248 244 238 / 8%);
   --color-neutral-subtle: rgb(248 244 238 / 10%);
   --color-accent-fg: #f8f4ee;
@@ -101,7 +105,9 @@ main {
 
 .gsc-comment-box-textarea,
 .gsc-comment-box .gsc-textarea {
+  background-color: var(--color-canvas-inset);
   color: var(--color-fg-default);
+  border-color: var(--color-border-default);
 }
 
 .gsc-header {

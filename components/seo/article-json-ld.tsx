@@ -2,8 +2,8 @@ import {
   BLOG_SECTIONS,
   resolveBlogCategory,
 } from "@/lib/blog-sections"
+import { parseKeywords } from "@/lib/blog-tags"
 import {
-  siteAuthors,
   siteConfig,
   siteSeoOrigin,
 } from "@/lib/config"
@@ -50,14 +50,6 @@ function publisherLogoAbs(): string | undefined {
   return articleHeroImageAbs()
 }
 
-function articleKeywordList(raw: string | null | undefined): string[] {
-  if (!raw?.trim()) return []
-  return raw
-    .split(/[,，;；]/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-}
-
 function buildBreadcrumbList(blog: Blog, pageUrl: string) {
   const section = BLOG_SECTIONS[resolveBlogCategory(blog.category)]
   const sectionUrl = absUrl(section.href)
@@ -91,7 +83,7 @@ export function ArticleJsonLd({ blog, pageUrl }: { blog: Blog; pageUrl: string }
   const publisherUrl = siteSeoOrigin()
   const image = articleHeroImageAbs()
   const logo = publisherLogoAbs()
-  const keywords = articleKeywordList(blog.keywords)
+  const keywords = parseKeywords(blog.keywords)
   const section = BLOG_SECTIONS[resolveBlogCategory(blog.category)]
 
   const blogPosting = {
@@ -104,11 +96,13 @@ export function ArticleJsonLd({ blog, pageUrl }: { blog: Blog; pageUrl: string }
     articleSection: section.title,
     ...(image ? { image: [image] } : {}),
     ...(keywords.length > 0 ? { keywords: keywords.join(", ") } : {}),
-    author: siteAuthors().map((a) => ({
-      "@type": "Person",
-      name: a.name,
-      url: a.url,
-    })),
+    author: [
+      {
+        "@type": "Person",
+        name: siteConfig.site.author.name,
+        url: absUrl(siteConfig.site.author.profilePath),
+      },
+    ],
     publisher: {
       "@type": "Organization",
       name: siteConfig.site.title.default,
@@ -136,7 +130,9 @@ export function ArticleJsonLd({ blog, pageUrl }: { blog: Blog; pageUrl: string }
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(data).replace(/</g, "\\u003c"),
+      }}
     />
   )
 }

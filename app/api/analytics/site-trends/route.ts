@@ -24,17 +24,31 @@ export async function GET() {
   )
   startUtc.setUTCDate(startUtc.getUTCDate() - (DAYS - 1))
 
-  const { data, error } = await supabase
-    .from("page_views")
-    .select("created_at, visitor_id")
-    .gte("created_at", startUtc.toISOString())
+  const BATCH_SIZE = 1000
+  const MAX_BATCHES = 50
+  const rows: { created_at: string; visitor_id: string | number }[] = []
 
-  if (error) {
-    console.error("[analytics/site-trends]", error.message)
-    return NextResponse.json(
-      { ok: false as const, reason: "db_error" as const, series: [] },
-      { status: 500 },
-    )
+  for (let batch = 0; batch < MAX_BATCHES; batch++) {
+    const from = batch * BATCH_SIZE
+    const to = from + BATCH_SIZE - 1
+    const { data, error } = await supabase
+      .from("page_views")
+      .select("created_at, visitor_id")
+      .gte("created_at", startUtc.toISOString())
+      .order("id", { ascending: true })
+      .range(from, to)
+
+    if (error) {
+      console.error("[analytics/site-trends]", error.message)
+      return NextResponse.json(
+        { ok: false as const, reason: "db_error" as const, series: [] },
+        { status: 500 },
+      )
+    }
+
+    const chunk = (data ?? []) as { created_at: string; visitor_id: string | number }[]
+    rows.push(...chunk)
+    if (chunk.length < BATCH_SIZE) break
   }
 
   const byDay = new Map<string, { pv: number; visitors: Set<string> }>()
@@ -45,8 +59,8 @@ export async function GET() {
     byDay.set(key, { pv: 0, visitors: new Set() })
   }
 
-  for (const row of data ?? []) {
-    const key = utcDateKey(row.created_at as string)
+  for (const row of rows) {
+    const key = utcDateKey(row.created_at)
     const bucket = byDay.get(key)
     if (!bucket) continue
     bucket.pv += 1
@@ -67,7 +81,7 @@ export async function GET() {
     { ok: true as const, series },
     {
       headers: {
-        "Cache-Control": "private, s-maxage=120, stale-while-revalidate=300",
+        "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
       },
     },
   )

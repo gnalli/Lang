@@ -6,7 +6,11 @@ import { getTweet as fetchTweet } from "react-tweet/api"
 import { cn } from "@/lib/utils"
 
 const getTweet = unstable_cache(
-    async (id: string) => fetchTweet(id),
+    async (id: string) => {
+        const tweet = await fetchTweet(id)
+        if (!tweet) throw new Error("tweet_unavailable")
+        return tweet
+    },
     ["article-tweet"],
     { revalidate: 86400 },
 )

@@ -1,7 +1,7 @@
-import { siteConfig, sitePublicOrigin } from "@/lib/config"
+import { siteConfig, siteSeoOrigin } from "@/lib/config"
 
 export function WebsiteJsonLd() {
-  const url = sitePublicOrigin()
+  const url = siteSeoOrigin()
   const data = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -14,7 +14,9 @@ export function WebsiteJsonLd() {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(data).replace(/</g, "\\u003c"),
+      }}
     />
   )
 }

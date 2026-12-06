@@ -39,7 +39,7 @@ export function getPostsForFeed(): FeedPost[] {
     updated: post.updated,
     summaryLine:
       post.summary?.trim() || `${post.wordCount} 字 · 点击查看全文`,
-    url: `${base}/blog/${post.slug}`,
+    url: `${base}/blog/${encodeURIComponent(post.slug)}`,
     authorName,
     categories: parseKeywords(post.keywords),
   }))
@@ -59,6 +59,18 @@ export function atomEntryCategoriesXml(categories: readonly string[]): string {
   return categories
     .map((c) => `    <category term="${escapeXml(c)}" />`)
     .join("\n")
+}
+
+export function parseFeedDate(isoOrDate: string): Date {
+  const d = new Date(isoOrDate)
+  return Number.isNaN(d.getTime()) ? new Date() : d
+}
+
+export function latestFeedDate(posts: readonly FeedPost[]): Date {
+  const timestamps = posts
+    .map((post) => Date.parse(post.updated ?? post.date))
+    .filter(Number.isFinite)
+  return timestamps.length > 0 ? new Date(Math.max(...timestamps)) : new Date()
 }
 
 export function feedCacheHeaders(): HeadersInit {

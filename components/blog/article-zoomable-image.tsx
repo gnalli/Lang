@@ -15,14 +15,27 @@ function normalizeImgSrc(src: React.ComponentPropsWithoutRef<"img">["src"]): str
 export function ArticleZoomableImage(
     props: React.ComponentPropsWithoutRef<"img">,
 ) {
-    const { className, src, alt, title, ...rest } = props
+    const { className, src, alt, title, id, style, width, height, ...rest } = props
     const [open, setOpen] = React.useState(false)
     const [mounted, setMounted] = React.useState(false)
     const overlayRef = React.useRef<HTMLDivElement>(null)
+    const triggerRef = React.useRef<HTMLSpanElement>(null)
+    const closeButtonRef = React.useRef<HTMLButtonElement>(null)
+    const wasOpenRef = React.useRef(false)
 
     React.useEffect(() => {
         setMounted(true)
     }, [])
+
+    React.useEffect(() => {
+        if (open) {
+            wasOpenRef.current = true
+            closeButtonRef.current?.focus({ preventScroll: true })
+        } else if (wasOpenRef.current) {
+            wasOpenRef.current = false
+            triggerRef.current?.focus({ preventScroll: true })
+        }
+    }, [open])
 
     React.useEffect(() => {
         if (!open) return
@@ -107,9 +120,10 @@ export function ArticleZoomableImage(
                 onClick={() => setOpen(false)}
             >
                 <button
+                    ref={closeButtonRef}
                     type="button"
                     aria-label="点击关闭大图"
-                    className="max-h-[min(85dvh,100%)] max-w-full shrink-0 cursor-zoom-out border-0 bg-transparent p-0 touch-auto"
+                    className="max-h-[min(85dvh,100%)] max-w-full shrink-0 cursor-zoom-out border-0 bg-transparent p-0 touch-auto focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                     onClick={(e) => {
                         e.stopPropagation()
                         setOpen(false)
@@ -132,6 +146,7 @@ export function ArticleZoomableImage(
     return (
         <>
             <span
+                ref={triggerRef}
                 role="button"
                 tabIndex={0}
                 aria-label={label}
@@ -149,6 +164,10 @@ export function ArticleZoomableImage(
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                     {...rest}
+                    id={id}
+                    style={style}
+                    width={width}
+                    height={height}
                     src={displaySrc}
                     alt={alt ?? ""}
                     title={title}

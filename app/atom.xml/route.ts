@@ -5,6 +5,7 @@ import {
   feedCacheHeaders,
   getPostsForFeed,
   getSiteOrigin,
+  latestFeedDate,
 } from "@/lib/feed-shared"
 
 export const revalidate = 3600
@@ -22,9 +23,7 @@ export async function GET() {
   const atomSelf = `${baseUrl}/atom.xml`
   const homeUrl = `${baseUrl}/`
 
-  const feedUpdated = posts[0]
-    ? toAtomDate(posts[0].updated ?? posts[0].date)
-    : new Date().toISOString()
+  const feedUpdated = latestFeedDate(posts).toISOString()
 
   const entriesXml = posts
     .map((post) => {

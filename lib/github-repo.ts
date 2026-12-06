@@ -34,12 +34,19 @@ async function fetchGitHubRepo(owner: string, repo: string): Promise<GitHubRepoD
         headers.Authorization = `Bearer ${token}`
     }
 
-    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
-        headers,
-        next: { revalidate: 86400 },
-    })
+    const res = await fetch(
+        `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+        {
+            headers,
+            signal: AbortSignal.timeout(8_000),
+            cache: "no-store",
+        },
+    )
 
-    if (!res.ok) return null
+    if (res.status === 404) return null
+    if (!res.ok) {
+        throw new Error(`GitHub API ${res.status}`)
+    }
 
     const data = (await res.json()) as GitHubApiRepo
     return {
@@ -54,11 +61,19 @@ async function fetchGitHubRepo(owner: string, repo: string): Promise<GitHubRepoD
     }
 }
 
-export const getGitHubRepo = unstable_cache(
+const getGitHubRepoCached = unstable_cache(
     async (owner: string, repo: string) => fetchGitHubRepo(owner, repo),
     ["github-repo"],
     { revalidate: 86400 },
 )
+
+export async function getGitHubRepo(owner: string, repo: string): Promise<GitHubRepoData | null> {
+    try {
+        return await getGitHubRepoCached(owner, repo)
+    } catch {
+        return null
+    }
+}
 
 export function parseGitHubRepoProps(props: {
     owner?: string

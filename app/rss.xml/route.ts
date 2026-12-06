@@ -4,6 +4,8 @@ import {
   feedCacheHeaders,
   getPostsForFeed,
   getSiteOrigin,
+  latestFeedDate,
+  parseFeedDate,
   rssItemCategoriesXml,
 } from "@/lib/feed-shared"
 
@@ -22,8 +24,8 @@ export async function GET() {
       <title>${escapeXml(post.title)}</title>
       <link>${escapeXml(post.url)}</link>
       <guid isPermaLink="true">${escapeXml(post.url)}</guid>
-      <pubDate>${escapeXml(new Date(post.date).toUTCString())}</pubDate>
-      <author>${escapeXml(post.authorName)}</author>${categoriesBlock}
+      <pubDate>${escapeXml(parseFeedDate(post.date).toUTCString())}</pubDate>
+      <dc:creator>${escapeXml(post.authorName)}</dc:creator>${categoriesBlock}
       <description>${escapeXml(post.summaryLine)}</description>
     </item>`
     })
@@ -32,12 +34,10 @@ export async function GET() {
   const baseUrl = getSiteOrigin()
   const feedUrl = `${baseUrl}/rss.xml`
   const homeUrl = `${baseUrl}/`
-  const lastBuild = posts[0]
-    ? new Date(posts[0].updated ?? posts[0].date).toUTCString()
-    : new Date().toUTCString()
+  const lastBuild = latestFeedDate(posts).toUTCString()
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     <title>${escapeXml(siteTitle)}</title>
     <link>${escapeXml(homeUrl)}</link>
