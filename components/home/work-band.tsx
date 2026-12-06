@@ -105,7 +105,8 @@ export function WorkBand() {
     apply()
   }, [entered, active, reduce])
 
-  const tilt = (event: React.MouseEvent<HTMLDivElement>) => {
+  const tilt = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse") return
     applyTilt(event.clientX, event.clientY)
   }
 
@@ -116,8 +117,10 @@ export function WorkBand() {
       <div
         ref={rootRef}
         className="grid flex-1 content-start items-start gap-y-4 md:min-h-svh md:content-stretch md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-x-12 lg:gap-x-16 xl:gap-x-20"
-        onMouseMove={tilt}
-        onMouseLeave={leave}
+        onPointerMove={tilt}
+        onPointerLeave={(event) => {
+          if (event.pointerType === "mouse") leave()
+        }}
         onBlur={(event) => {
           const next = event.relatedTarget
           if (next instanceof Node && event.currentTarget.contains(next)) return
@@ -140,9 +143,11 @@ export function WorkBand() {
                     href={item.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onMouseEnter={(event) =>
-                      select(index, event.clientX, event.clientY)
-                    }
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === "mouse") {
+                        select(index, event.clientX, event.clientY)
+                      }
+                    }}
                     onFocus={() => select(index, 0, 0)}
                     className="block origin-left py-5 no-underline outline-none transition-transform duration-200 ease-out hover:translate-y-px hover:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 sm:py-6"
                   >
@@ -168,7 +173,8 @@ export function WorkBand() {
           <div
             className="relative w-full md:absolute md:top-[28%] md:right-0 md:ml-auto md:w-[78%]"
             style={{ perspective: "1000px" }}
-            onMouseEnter={(event) => {
+            onPointerEnter={(event) => {
+              if (event.pointerType !== "mouse") return
               const image = tiltRef.current
               if (!image) return
               enteredRef.current = true

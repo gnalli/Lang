@@ -657,7 +657,9 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
     if (output.width !== w || output.height !== h) {
       output.width = w
       output.height = h
+      return true
     }
+    return false
   }
   let placed = ""
   const placeCanvas = (wrapLeft: number, wrapTop: number) => {
@@ -847,15 +849,17 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
   document.addEventListener("visibilitychange", onVisibility)
 
   const resizeObserver = new ResizeObserver(() => {
-    syncCanvasSize()
+    const resized = syncCanvasSize()
     placeNow()
+    if (resized && snapshotReady && near) render(0)
     if (layoutLocked()) return
     scheduleSnapshot()
   })
   resizeObserver.observe(content)
   const onResize = () => {
-    syncCanvasSize()
+    const resized = syncCanvasSize()
     placeNow()
+    if (resized && snapshotReady && near) render(0)
     start()
   }
   window.addEventListener("resize", onResize)

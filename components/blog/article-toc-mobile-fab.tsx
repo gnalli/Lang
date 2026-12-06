@@ -134,6 +134,7 @@ export function ArticleTocMobileFab({ items }: { items: TocItem[] }) {
               <ArticleTocFumadocs
                 items={items}
                 subItemsVisibility="always"
+                scrollable={false}
                 onItemNavigate={(id) => {
                     pendingHeading.current = id
                     setOpen(false)

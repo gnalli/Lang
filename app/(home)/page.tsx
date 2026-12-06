@@ -55,7 +55,7 @@ export default async function HomePage() {
       <HomeHero />
       <div
         data-home-ink=""
-        className="relative -mx-4 bg-foreground text-background sm:-mx-6"
+        className="relative -mx-4 overflow-x-clip bg-foreground text-background sm:-mx-6"
       >
         <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
           <WebsiteJsonLd />

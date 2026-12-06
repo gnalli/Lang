@@ -81,7 +81,9 @@
 | `--border` | `#e8e0d4` | 边框、分隔线、列表表头下划线 |
 | `--destructive` | `#85181d` | 错误态（少用） |
 | `--ring` | `#364437` | focus ring |
-| `--footer` | `var(--background)`（`#f8f4ee`） | 首页页脚，与上方作品块相反 |
+| `--recent-row` | `#f8f4ee` | 首页近期文章右栏悬停底色 |
+| `--footer` | `var(--background)`（`#f8f4ee`） | 首页页脚，与上方作品块相反（内页 `[data-footer="page"]` 为 `#252525`） |
+| `--footer-foreground` | `var(--foreground)`（`#252525`） | 首页页脚文字（内页 `[data-footer="page"]` 为 `#f8f4ee`） |
 
 ### 2.2 深色模式色板
 
@@ -89,14 +91,18 @@
 |------|-----|------|
 | `--background` | `#252525` | |
 | `--foreground` | `#f8f4ee` | |
+| `--recent-row` | `#252525` | 首页近期文章右栏悬停底色 |
 | `--card` / `--popover` | `#2c2e2c` | |
 | `--primary` | `#f8f4ee` | 与浅色语义对调：暗色下 primary 为浅字 |
 | `--primary-foreground` | `#252525` | |
-| `--muted` | `#323432` | |
+| `--secondary` / `--muted` | `#323432` | |
 | `--muted-foreground` | `#a8a89e` | |
+| `--accent` | `#3a3d3a` | |
 | `--border` | `#f8f4ee1a` | 约 10% 透明度描边 |
 | `--input` | `#f8f4ee26` | |
-| `--footer` | `var(--background)`（`#252525`） | 首页页脚，与上方作品块相反 |
+| `--destructive` | `oklch(0.704 0.191 22.216)` | |
+| `--footer` | `var(--background)`（`#252525`） | 首页页脚，与上方作品块相反（内页 `[data-footer="page"]` 为 `#f8f4ee`） |
+| `--footer-foreground` | `var(--foreground)`（`#f8f4ee`） | 首页页脚文字（内页 `[data-footer="page"]` 为 `#252525`） |
 
 ### 2.3 圆角
 
@@ -112,7 +118,8 @@
 
 ### 2.4 图表色（Recharts）
 
-`--chart-1` … `--chart-5`：OKLCH 绿色系阶梯，用于访问趋势图（`components/ui/chart.tsx`）。
+- 全站访问趋势图（`components/header/header-analytics-drawer.tsx`）：PV 折线用 `var(--foreground)`，UV 折线用 `var(--muted-foreground)`（`strokeOpacity: 0.85`）。
+- `app/globals.css` 同时保留 shadcn 预设的 `--chart-1` … `--chart-5`（OKLCH 绿色系阶梯），供 `components/ui/chart.tsx` 扩展使用。
 
 ### 2.5 特殊色（非语义令牌）
 
@@ -127,9 +134,9 @@
 
 | 模式 | 示例 | 场景 |
 |------|------|------|
-| 描边弱化 | `border-border/70`、`border-border/40` | Header nav、下拉菜单 |
+| 描边弱化 | `border-border/70`、`border-border/40` | 内页 Header 底边、移动 TOC FAB |
 | 文字弱化 | `text-foreground/90`、`text-muted-foreground/80` | 元信息、次要说明 |
-| 毛玻璃底 | `bg-background/75` + `backdrop-blur-md` | Header 胶囊 |
+| 毛玻璃底 | `bg-background/70` + `backdrop-blur-md`（`supports-backdrop-filter:bg-background/60`） | 内页滚动后 Header |
 | 反色行上的字 | `text-primary-foreground/85` | 列表 active 日期列 |
 
 ### 2.7 Sticky Header 高度（跨页关键令牌）
@@ -224,18 +231,18 @@ Fallback：`Site Wenkai Fallback`（度量对齐）→ `PingFang SC` → `Hiragi
 | 层级 | 类名 |
 |------|------|
 | `layout` main | `px-4 sm:px-6` |
+| Header 导航 | `max-w-6xl mx-auto px-4 sm:px-6` |
 | 首页近期文章 | 破出 `main` 的水平留白后，与顶栏同一套 `max-w-6xl mx-auto px-4 sm:px-6`，左缘对齐头像，右缘对齐主题按钮 |
 | 分类 / 404 | `max-w-3xl mx-auto` |
 | 归档 | `max-w-3xl` + 页内 `px-4 sm:px-6` |
-| Header 居中 | 外层 `px-2` |
 
 ### 4.2 垂直节奏
 
 | 场景 | 间距 |
 |------|------|
-| Footer 上外边距 | `mt-16 sm:mt-20` |
+| Footer 上外边距（仅内页） | `mt-16 sm:mt-20` |
 | 页面区块底留白 | `pb-16 sm:pb-20` |
-| 首页列表 section | `py-12 sm:py-16 md:py-20` |
+| 首页近期文章 section | `py-8 sm:py-12 md:py-16` |
 | 分类页顶留白 | `pt-8 sm:pt-12` |
 | 博文标题区下 | `mb-10` |
 | 博文上下篇导航上 | `mt-10` |
@@ -268,16 +275,14 @@ gap-y-10（单列堆叠时）
 - TOC 列：`pointer-events-none` 包裹，内部 `pointer-events-auto` 恢复交互
 - `< lg`：单列 + `ArticleTocMobileFab`
 
-### 4.5 列表双列网格（首页 / 分类）
+### 4.5 列表双列网格（首页 / 分类 / 归档）
 
 ```text
-grid-cols-[5.5rem_1fr]     → sm: [6.5rem_1fr]
-gap-x-4                    → sm: gap-x-6
-首页近期文章手机端更窄：`4.75rem` / `gap-x-3`，`sm` 起与上面相同
-border-b border-foreground/15
+首页近期文章：grid-cols-[4.75rem_1fr] gap-x-3 → sm: grid-cols-[6.5rem_1fr] gap-x-6
+分类页列表：  grid-cols-1 gap-y-1.5（手机日期在标题上方）→ sm: grid-cols-[6.5rem_1fr] gap-x-6
+归档列表：    grid-cols-[3.25rem_1fr] gap-x-4 → sm: grid-cols-[3.5rem_1fr] gap-x-6
+分隔线：      分类/归档 border-b border-foreground/15；首页近期文章（墨色底）border-b border-background/15
 ```
-
-归档日期列更窄：`grid-cols-[3.25rem_1fr] sm:[3.5rem_1fr]`。
 
 ### 4.6 首页双栏（引言 + 列表）
 
@@ -306,10 +311,13 @@ md:gap-x-12 lg:gap-x-16 xl:gap-x-20
 
 | z-index | 元素 |
 |---------|------|
+| `z-100` | 博文大图预览遮罩（`ArticleZoomableImage` Portal） |
 | `z-60` | 顶部阅读进度条 |
-| `z-50` | Sticky Header、打赏 QR 弹层 |
+| `z-50` | Sticky Header、打赏 QR 弹层、Dialog（命令面板）、Drawer（移动 TOC / 趋势抽屉）、Tooltip |
 | `z-40` | 移动端 TOC FAB |
 | `z-30` | 侧栏 TOC `sticky` |
+| `z-20` | `ParticleScroll` 粒子画布 |
+| `z-10` | Hero 文案层 |
 | `-z-1` | TOC 装饰竖线（相对链接） |
 
 ### 5.2 表面类型
@@ -318,7 +326,7 @@ md:gap-x-12 lg:gap-x-16 xl:gap-x-20
 |------|------|------|
 | **首页顶栏** | 滚动后跟下方区块同色实底，无边框。其它页面才用毛玻璃 | Header |
 | **实色卡片** | `bg-card border border-border shadow-sm` | 代码块、404 内框 |
-| **Popover** | `bg-popover/90 backdrop-blur-xl border border-border/70 shadow-md` | 浮层底 |
+| **Popover / 抽屉** | `bg-popover border border-border shadow-lg` | 命令面板、移动 TOC 抽屉、访问趋势抽屉 |
 | **反色行** | `bg-primary text-primary-foreground` | 列表 hover active |
 | **页脚** | 首页始终与上方作品块相反：作品 `bg-foreground`，页脚 `bg-background`（亮色 `#f8f4ee`、暗色 `#252525`）。内页亮色 `#252525`、暗色 `#f8f4ee`（`data-footer="page"`），文字用对侧色 | Footer |
 
@@ -327,22 +335,22 @@ md:gap-x-12 lg:gap-x-16 xl:gap-x-20
 | 元素 | 阴影 |
 |------|------|
 | 移动 TOC 抽屉 | `shadow-[-12px_0_40px_-8px_rgba(0,0,0,0.45)]`（左侧投影） |
-| 打赏弹层 | `shadow-lg` |
+| 打赏弹层 / 趋势抽屉 | `shadow-lg` |
 
 ---
 
 ## 6. 全局骨架
 
-```
-┌─ ScrollProgressBar ─ fixed top-0, h-[2px], z-60 ─────────────┐
-├─ Header ─ sticky top-0, z-50, 透明背景 ────────────────────┤
-├─ main.flex-1.px-4.sm:px-6 ───────────────────────────────────┤
-│    └── 各页面内容（自带 max-w / py）                            │
-├─ Footer ─ mt-16.sm:mt-20, bg-footer ───────────────────────────┤
-└─ GoogleAnalytics / ThemeProvider / TooltipProvider ──────────┘
+```text
+┌─ ScrollProgressBar ─ fixed top-0, h-[2px], z-60 ───────────────────────┐
+├─ Header ─ sticky top-0, z-50, h-(--site-header-height) ────────────────┤
+├─ 路由组布局（(home)/layout.tsx 或 (pages)/layout.tsx）                   │
+│    ├── main.flex-1.px-4.sm:px-6 ── 各页面内容（自带 max-w / py）         │
+│    └── Footer（首页无上边距；内页 variant="page"，mt-16 sm:mt-20）        │
+└─ ThemeProvider / TooltipProvider / GoogleAnalytics(生产) / Agentation(开发) ┘
 ```
 
-- 根：`flex min-h-dvh flex-col`（`app/layout.tsx`）
+- 根：`flex min-h-dvh flex-col`（`app/layout.tsx`）；404（`app/not-found.tsx`）不在路由组内，自行输出 `<main>` 与 `<Footer variant="page" />`。
 - `scrollbar-gutter: stable` 防滚动条挤版
 - 搜索索引：鼠标移入搜索按钮或键盘聚焦时预热，触屏打开时加载
 
@@ -387,7 +395,7 @@ max-[375px]:text-sm
 
 品牌「Lang.」：`text-lg font-semibold tracking-tight`，`≥420px` 显示。
 
-搜索、主题切换共用 `headerIconButtonClass`：`size-8`，无边框，超窄屏 `size-7`；图标 `size-4`，`strokeWidth={1.75}`。搜索打开命令面板。
+搜索、主题切换共用 `headerIconButtonClass`：`size-8`，无边框，移动端 `max-sm:h-11` 并用 `max-sm:after:-inset-x-1` 扩展触控热区，超窄屏（`≤375px`）宽 `w-7`；图标 `size-4`，`strokeWidth={1.75}`。搜索打开命令面板。
 
 ### 7.4 链接组内间距（等距规则）
 
@@ -422,8 +430,8 @@ footer（仅内页 mt-16 sm:mt-20）
         /* 首页：跟上方作品块相反。作品 bg-foreground，页脚 background
            亮色 #f8f4ee / 文字 #252525，暗色 #252525 / 文字 #f8f4ee
            内页 data-footer="page"：亮色 #252525 / 文字 #f8f4ee，暗色 #f8f4ee / 文字 #252525 */
-        └── max-w-6xl mx-auto px-4 py-10 sm:px-6 sm:py-12 lg:py-14
-              └── lg:grid-cols-[1fr_1fr] gap-10 lg:gap-12 xl:gap-16
+        └── max-w-6xl mx-auto px-4 py-6 sm:px-6 sm:py-12 lg:py-14
+              └── grid gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12 xl:gap-16
 ```
 
 根布局共享顶栏；`app/(home)/layout.tsx` 输出首页页脚，`app/(pages)/layout.tsx` 输出带 `data-footer="page"` 的内页页脚。两个路由组都保留相同的 `<main>` 容器。静态首屏直接输出正确的页脚，客户端导航随路由组切换。
@@ -432,9 +440,9 @@ footer（仅内页 mt-16 sm:mt-20）
 
 ### 8.2 左侧品牌区
 
-- 标题：`text-3xl sm:4xl md:5xl font-semibold tracking-tight`
+- 标题：`text-2xl sm:4xl md:5xl font-semibold tracking-tight`
 - 简介：`text-sm sm:text-base leading-relaxed text-footer-foreground/75`，`max-w-md`
-- 社交图标：`gap-4`；GitHub `size-5`，X `size-4`。新标签打开 `siteConfig.social` 里的 GitHub 与 X（`rel="noopener noreferrer"`，带 `aria-label`）
+- 社交图标：`gap-2 max-sm:-ml-2 sm:gap-4`（移动端容器 `max-sm:size-9`）；GitHub `size-5`，X `size-4`。新标签打开 `siteConfig.social` 里的 GitHub 与 X（`rel="noopener noreferrer"`，带 `aria-label`）
 
 ### 8.3 右侧链接区
 
@@ -451,7 +459,7 @@ footerHeading = text-[0.6875rem] font-medium tracking-[0.16em] text-footer-foreg
 footerLink    = text-sm text-footer-foreground/90 hover:text-footer-foreground
 ```
 
-链接列表：`mt-4 space-y-2.5`；`prefetch={false}`。
+链接列表：`mt-1.5 space-y-0.5 sm:mt-4 sm:space-y-2.5`（移动端链接 `max-sm:min-h-8` 控制紧凑高度）；`prefetch={false}`。
 
 ---
 
@@ -496,7 +504,7 @@ section: relative -mx-4 sm:-mx-6 overflow-hidden
 - 布局：`max-w-6xl` 容器内左对齐；桌面垂直居中，lg 起文案向内收 48px，手机 `items-end pb-16`。
 - 标题：`Hi, I’m Lang 👋`（手势为标题字号的 75%）。`text-4xl sm:text-5xl lg:text-6xl font-semibold leading-[1.05] text-foreground`
 - 副文：两行，`Former DevOps Engineer.` / `Now an unemployed OPC making AI slop.`。`text-base sm:text-lg text-foreground/70`
-- 社交：`gap-4 sm:gap-5`；GitHub、X 都是外链（`target="_blank"`，`rel="noopener noreferrer"`），地址读 `siteConfig.social.github.url`、`siteConfig.social.twitter.url`。GitHub `size-5`，X `size-4`。`text-foreground/60 hover:text-foreground`
+- 社交：`gap-1 sm:gap-5`（移动端图标容器 `max-sm:size-11` 保证 44px 触控高度）；GitHub、X 都是外链（`target="_blank"`，`rel="noopener noreferrer"`），地址读 `siteConfig.social.github.url`、`siteConfig.social.twitter.url`。GitHub `size-5`，X `size-4`。`text-foreground/60 hover:text-foreground`
 - 入场：`motion` fade-up，`0.8s`，依次延迟 0.2 / 0.35 / 0.5s。
 
 ### 9.5 Particle Scroll（正文沙化）
@@ -514,7 +522,7 @@ section: relative -mx-4 sm:-mx-6 overflow-hidden
 |------|-----|
 | point / band | 0.7 / 380px |
 | density / size | 2px / 1.25px |
-| spread / gravity / swirl | 200px / 0.35 / 60px |
+| spread / gravity / drift / swirl | 200px / 0.35 / 0.7 / 60px |
 | stagger / fade | 0.7 / 0.85 |
 | settle / smoothing | 1.1s / 0.5s |
 
@@ -529,14 +537,14 @@ section: relative -mx-4 sm:-mx-6 overflow-hidden
 
 ### 9.7 首页下层（文章 / 作品）
 
-文件：`components/home/home-shelf.tsx`。放在近期文章下面。底色写在 `<section>` 上，`ParticleScroll` 只包里面的文字和分行，所以底色和近期文章一样始终在，不会等沙成形才出现。文章区成形线和近期文章相同，作品区直接显示。满宽破出 `main` 的水平留白（与 Hero 同一套 `left-1/2 w-screen -translate-x-1/2`）。首页页脚本身没有上外边距，直接衔接作品区。接近页脚时随页尾成形线一起还原。
+文件：`components/home/home-shelf.tsx`（容器）、`components/home/article-band.tsx`（文章）、`components/home/work-band.tsx`（作品）。放在近期文章下面。底色写在 `<section>` 上，`ParticleScroll` 只包里面的文字和分行，所以底色和近期文章一样始终在，不会等沙成形才出现。文章区成形线和近期文章相同，作品区直接显示。满宽破出 `main` 的水平留白（与 Hero 同一套 `-mx-4 sm:-mx-6`）。首页页脚本身没有上外边距，直接衔接作品区。接近页脚时随页尾成形线一起还原。
 
 | 块 | 锚点 | 底色 | 内容 |
 |----|------|------|------|
 | 文章 | `#articles` | `bg-background` | 至少一屏高，内容整组垂直居中，超高时自然撑开。左栏引文与右栏目录顶部对齐。栏目名、简介、篇数与箭头组成整行链接；窄屏的简介换到下一行。行完整成形后，悬停或键盘聚焦时箭头向右上微移，减少动效时保持静止。 |
-| 作品 | `#works` | `bg-foreground` | 桌面端至少一屏高（`min-h-svh`）。左栏是名字和摘要，贴着顶部，条目之间没有分隔线；悬停整行时名称和摘要一起轻微下压，没有下划线。右栏只有产品截图，没有卡片、标题和 more。亮色、暗色各一张（`siteConfig.works[].image.light`、`image.dark`），随主题切换。桌面端图片靠右，宽度约为右列的 78%，画幅 4:3，比原先略窄、略高，顶边略高于区块高度的 1/3，下方留空，右缘仍与文章目录右缘对齐，点图片去 `moreHref`（`/products/[slug]` 或站外链接）。悬停左栏某一条，右栏才按指针做 3D 倾斜。作品区直接显示，无滚动沙化。手机端不撑满一屏：上下排，图片跟在列表下面，与文字同宽、左对齐。moreHref 是 `/products/[slug]` 时才生成详情页，站外链接不生成；详情页正文还没做。 |
+| 作品 | `#works` | `bg-foreground` | 桌面端至少一屏高（`md:min-h-svh`）。左栏是名字和摘要，贴着顶部，条目之间没有分隔线；悬停整行时名称和摘要一起轻微下压（`translate-y-px scale-[0.98]`），没有下划线。右栏只有产品截图，没有卡片、标题和 more。亮色、暗色各一张（`siteConfig.works[].image.light`、`image.dark`），随主题切换。桌面端图片靠右，宽度约为右列的 78%，画幅 4:3，顶边位于区块高度 28% 处（`md:top-[28%]`），下方留空，右缘仍与文章目录右缘对齐，点图片去 `moreHref`（`/products/[slug]` 或站外链接）。悬停左栏条目或右侧图片区时，右栏按指针做 3D 倾斜。作品区直接显示，无滚动沙化。手机端不撑满一屏：上下排，图片跟在列表下面，与文字同宽、左对齐。`moreHref` 是 `/products/[slug]` 时才生成详情页，站外链接不生成；详情页正文还没做。 |
 
-和上面交替：文章接 Hero 的纸色，作品接近期文章的墨色。区块底色只用这两种。手机端作品标题后直接列项目；Hero 社交链接和页脚链接的触控高度为 44px。窄屏分类列表将日期放在标题上方。近期文章末尾链接到归档。非空栏目排在空栏目之前，目录上方标「栏目」，末行无底线。暗色近期文章右栏悬停是 `#252525`。首页页脚跟上方作品块相反：亮色 `#f8f4ee`、暗色 `#252525`。锚点用 `SITE_HEADER_OFFSET.anchorScrollMargin`。
+和上面交替：文章接 Hero 的纸色，作品接近期文章的墨色。区块底色只用这两种。手机端作品标题后直接列项目；Hero 社交链接和页脚链接的触控高度为 44px。窄屏分类列表将日期放在标题上方。非空栏目排在空栏目之前，目录上方标「栏目」，末行无底线。暗色近期文章右栏悬停是 `#252525`。首页页脚跟上方作品块相反：亮色 `#f8f4ee`、暗色 `#252525`。锚点用 `SITE_HEADER_OFFSET.anchorScrollMargin`。
 
 ---
 
@@ -574,8 +582,8 @@ li.border-b.border-foreground/15.last:border-b-0
 ### 10.4 首页特有
 
 - 展示 10 篇（`DISPLAY_COUNT`）。右栏悬停 `--recent-row`：亮色纸色，暗色 `#252525`。行高不变。标题用 `scale-110`、`origin-bottom-left` 放大，不占额外高度。日期只在 active 时 `translate-x-2`（8px）向右，`transition-[translate,color] duration-300`，`motion-reduce:translate-none` 时不位移。底边过了成形线（`data-particle-reveal`）才进入悬停；还在沙里时不改变这一行。线滚过、指针已经在上面时再补上悬停
-- 左栏保留引文，悬停或聚焦条目时在引文下显示标签和字数
-- 表头：`text-[0.6875rem] tracking-[0.14em] uppercase text-muted-foreground`。只在 `md` 及以上显示；手机不放「日期 / 标题」行。标题 `#recent-posts-heading` 用 `SITE_HEADER_OFFSET.anchorScrollMargin`。日期列手机 `4.75rem`、`gap-x-3`、行 `py-5`。
+- 左栏保留引文，桌面双栏（`md` 及以上）悬停或聚焦条目时在引文下显示标签和字数（单列窄屏不插入该块，避免推挤下方列表与粒子成形线）
+- 表头：`text-[0.6875rem] tracking-[0.14em] uppercase text-background/60`（墨色底反色）。只在 `md` 及以上显示；手机不放「日期 / 标题」行。标题 `#recent-posts-heading` 用 `SITE_HEADER_OFFSET.anchorScrollMargin`。日期列手机 `4.75rem`、`gap-x-3`、行 `py-5`。
 
 ### 10.5 分类页特有
 
@@ -585,7 +593,7 @@ li.border-b.border-foreground/15.last:border-b-0
 
 ### 10.6 归档特有
 
-- 按年分组 + 「加载更多」（每批 50 篇）
+- 按年分组 + 「查看更多」（每批 50 篇）
 - 日期格式：`formatDotMonthDay`（`04.10`）
 - 日期列更窄（见 §4.5）
 
@@ -603,7 +611,7 @@ li.border-b.border-foreground/15.last:border-b-0
         ├── header（标题区，非 prose）
         ├── div.article-mdx-prose（MDX 正文）
         ├── nav（同标签上下篇，可选）
-        └── Comments（mt-12，见 §22 Giscus）
+        └── Comments（mt-12，见 §20 Giscus）
   └── ArticleTocMobileFab（lg 以下，有 TOC 时）
 ```
 
@@ -693,7 +701,7 @@ max-h scroll: max-h-[min(40rem,calc(100dvh-7rem))] overflow-y-auto
 
 ### 12.8 侧栏操作区
 
-详见 **§24 打赏弹层**；此处为操作区摘要。
+详见 **§21 打赏弹层**；此处为操作区摘要。
 
 分隔线：波浪 SVG `h-2.5 w-20 text-border/80`。
 
@@ -742,7 +750,7 @@ header text-center
 
 ### 13.2 标签导航
 
-- 起始：`mt-10`；列表区：`mt-14 sm:mt-18`
+- 起始：`mt-10`；列表区：`mt-8 sm:mt-18`
 - 「全部」+ 各标签，后缀文章数 `text-xs sm:text-sm text-muted-foreground/70`
 
 ### 13.3 归档页
@@ -751,13 +759,13 @@ header text-center
 max-w-3xl px-4 pb-20 pt-8 sm:px-6 sm:pt-10
 ```
 
-按年折叠标题 + `ArchiveListExpandable`（交互同 §10，日期列更窄）。
+按年分组标题 + `ArchiveListExpandable`（交互同 §10，日期列更窄）。
 
 ---
 
 ## 14. 404 页面
 
-`app/not-found.tsx`（独立 `main`，包在 layout 的 main 内时注意嵌套 — 当前为完整页面组件）。
+`app/not-found.tsx`（根 `app/layout.tsx` 不含 `<main>`，因此 404 自行输出 `<main>` 与 `<Footer variant="page" />`）。
 
 ### 14.1 高度
 
@@ -772,7 +780,7 @@ sm:h-[calc(100svh-var(--site-header-height)-4.5rem)]
 
 ```text
 rounded-2xl border border-border/60
-bg-black/90 dark:bg-muted
+bg-foreground/90 dark:bg-muted
 px-4 py-3 sm:px-7 sm:py-5
 ring-1 ring-border/30
 插图区：h-[min(26svh,11rem)] sm:h-[min(30svh,24rem)]
@@ -805,7 +813,7 @@ Shiki：双主题 token 色；`html.dark` 切换；子 span **无**独立背景�
 | 组件 | 用途 |
 |------|------|
 | `ArticleLink` | 外链 / 站内链接 |
-| `ArticleZoomableImage` | 点击放大 |
+| `ArticleZoomableImage` | 点击放大（与 `siteConfig.site.image` 同域的 HTTPS 图自动经 `/api/proxy-image` 同源代理） |
 | `ArticleFigure` | 代码块 + 普通 figure |
 | `ArticleTable` | 表格滚动包装 |
 | `ArticleTweet` | X 嵌入（浅蓝主题） |
@@ -813,8 +821,8 @@ Shiki：双主题 token 色；`html.dark` 切换；子 span **无**独立背景�
 
 ### 15.3 作者约定
 
-- 围栏代码语言标识用小写（`shell`、`typescript`）
-- 图片放 `public/images/` 或 CDN；远程图需 `next.config.mjs` `remotePatterns`
+- 围栏代码语言标识用小写（`shell`、`typescript`）；构建管道 `rehypeNormalizeCodeLanguage` 也会自动转小写兜底
+- 图片放 `public/images/` 或 CDN；使用 `next/image` 加载远程图需在 `next.config.mjs` 配置 `remotePatterns`，博文内 CDN 图若需走 `/api/proxy-image` 同源代理，域名须与 `lib/config.ts` 中 `siteConfig.site.image` 一致（见 `lib/proxied-image-src.ts`）
 
 ---
 
@@ -830,7 +838,7 @@ Shiki：双主题 token 色；`html.dark` 切换；子 span **无**独立背景�
 | `outline` | 次要 CTA |
 | `ghost` | TOC 图标按钮 |
 
-常用 size：`default`（404）、`icon-sm`（TOC 操作）。
+常用 size：`default`（404）、`lg`（归档「查看更多」）、`icon-sm`（TOC 操作）。
 
 Focus：`focus-visible:ring-2 focus-visible:ring-ring/30`。
 
@@ -844,7 +852,15 @@ Focus：`focus-visible:ring-2 focus-visible:ring-ring/30`。
 - 结果上限 8 条；`title` boost ×3，`keywords` boost ×2
 - 索引预取：首次表达搜索意图时加载，与并发打开共用请求；失败可在面板重试
 
-### 16.3 Tooltip
+### 16.3 访问趋势抽屉
+
+文件：`components/header/header-analytics-drawer.tsx`（经 `next/dynamic` + `ssr: false` 懒加载）。
+
+- **唤起**：命令面板「全站访问趋势（PV / UV）」或快捷键 `⌘.` / `Ctrl+.`。
+- **双吸附点（Vaul）**：默认紧凑档 `peek`（约 `31rem`），向上拖展至 `expanded`（`window.innerHeight - --site-header-height`）。面板为 `rounded-t-3xl border border-border bg-popover shadow-lg`，底部适配 `safe-area-inset-bottom`。
+- **图表与降级**：Recharts 双折线展示近 14 日趋势（PV：`var(--foreground)`，UV：`var(--muted-foreground)`）；拉取 `/api/analytics/site-trends`，未配置 Supabase 或请求失败时在圆角 `bg-muted` 面板内居中提示，不报错。
+
+### 16.4 Tooltip
 
 全局 `TooltipProvider delayDuration={200}`。
 
@@ -856,8 +872,9 @@ Focus：`focus-visible:ring-2 focus-visible:ring-ring/30`。
 
 | 名称 | 值 | 用于 |
 |------|-----|------|
-| `easeOut` | `[0.25, 0.46, 0.45, 0.94]` | 列表摘要、PostMeta |
-| `tocEase` | `cubic-bezier(0.22, 1, 0.36, 1)` | TOC 指示器 |
+| `easeOut` | `[0.25, 0.46, 0.45, 0.94]` | 列表摘要、分类页字数角标、归档年份入场 |
+| `tocEase` | `cubic-bezier(0.22, 1, 0.36, 1)` | TOC 指示器、Hero 文案入场 |
+| `sheetEase` | `cubic-bezier(0.32, 0.72, 0, 1)` | 访问趋势抽屉高度展开（500ms） |
 | CSS default | `ease-out` | 导航 color 200ms |
 
 ### 17.2 时长
@@ -894,7 +911,7 @@ Focus：`focus-visible:ring-2 focus-visible:ring-ring/30`。
 |----|------|
 | 导航 | `nav[aria-label="主导航"]` |
 | 目录 | `nav[aria-label="文章目录"]`；当前项 `aria-current="location"` |
-| 主题按钮 | `aria-label` 随模式切换中英文描述 |
+| 主题按钮 | `aria-label` 随模式切换中文描述（「切换到浅色模式」/「切换到深色模式」） |
 | 搜索 | 无边框图标按钮，`aria-label` 为「搜索」 |
 | 装饰图 | `alt=""` + `aria-hidden` 或 `role="img" aria-hidden` |
 | 触屏目标 | 关键按钮 `min-h-11`；`touch-manipulation` |
@@ -918,14 +935,14 @@ Focus：`focus-visible:ring-2 focus-visible:ring-ring/30`。
 
 文件：`components/blog/article-toc-sidebar-actions.tsx`（`TocDonateButton`），配置在 `lib/config.ts` 的 `siteConfig.donate`；仅桌面端（`lg+`）侧栏 TOC 下方显示，移动端抽屉不含。
 
-- **交互与定位**：悬停/聚焦展开，位于按钮上方右对齐（`bottom-full right-0 z-50 pb-2`），外层 `pb-2` 作 hover 桥接区，宽 `min(21rem, calc(100vw - 2rem))`，侧栏需保持 `overflow-visible` 避免裁剪。
-- **二维码槽**：双列 `aspect-square`，图片框固定 `bg-white` 保证暗色模式下可正常扫码。
+- **交互与定位**：悬停（`group-hover/donate`）展开，位于按钮上方并略左偏（`bottom-full left-1/2 z-50 -translate-x-[calc(50%+1.5rem)] pt-2`），宽 `min(21rem, calc(100vw - 2rem))`，侧栏需保持 `overflow-visible` 避免裁剪。
+- **二维码槽**：双列 `aspect-square`，图片框使用 `bg-background` + `border-border/60` + `object-contain p-1`；未配置图片路径时回退虚线占位框。
 
 ---
 
 ## 22. 变更检查清单
 
 - **Header 与高度**：改 `--site-header-height` 时同步核对 `lib/site-header-offset.ts`、Hero 顶底露缝、锚点 `scroll-margin`、TOC sticky 与 404 高度；保持导航等距。
-- **主题成对改**：`:root` / `.dark`、`public/giscus/site-light.css` / `site-dark.css`、Shiki、Tweet、打赏 QR 白底均需双主题验证。
+- **主题成对改**：`:root` / `.dark`、`public/giscus/site-light.css` / `site-dark.css`、Shiki、Tweet、打赏 QR 槽均需双主题验证。
 - **三处列表一致**：首页近期文章、分类页、归档页的 active 行交互与日期格式保持一致。
 - **上线前**：执行 `npm run typecheck && npm run lint && npm run build`。

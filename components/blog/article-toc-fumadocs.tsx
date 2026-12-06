@@ -231,6 +231,8 @@ type FumadocsTocProps = {
     onItemNavigate?: (id: string) => void
     /** auto：仅随滚动展开当前一级下的子标题；always：始终展示全部 */
     subItemsVisibility?: "auto" | "always"
+    /** 为 false 时交由外层容器滚动（如移动端抽屉），避免双层嵌套滚动与固定高度上限 */
+    scrollable?: boolean
 }
 
 export function ArticleTocFumadocs({
@@ -239,6 +241,7 @@ export function ArticleTocFumadocs({
     showHeader = false,
     onItemNavigate,
     subItemsVisibility = "auto",
+    scrollable = true,
 }: FumadocsTocProps) {
     const containerRef = React.useRef<HTMLDivElement>(null)
     const ids = React.useMemo(() => items.map((i) => i.id), [items])
@@ -313,7 +316,11 @@ export function ArticleTocFumadocs({
 
             <div
                 ref={containerRef}
-                className="toc-scroll relative max-h-[min(40rem,calc(100dvh-7rem))] overflow-y-auto scroll-smooth"
+                className={cn(
+                    "relative",
+                    scrollable &&
+                        "toc-scroll max-h-[min(40rem,calc(100dvh-7rem))] overflow-y-auto scroll-smooth",
+                )}
             >
                 {track ? (
                     <TocActiveIndicator

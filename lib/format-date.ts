@@ -1,5 +1,11 @@
 export function formatDate(date: string) {
-  const [year, month, day] = new Date(date).toLocaleDateString('zh-CN', {
+  const iso = date.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (iso) {
+    return `${Number(iso[1])}年${Number(iso[2])}月${Number(iso[3])}日`
+  }
+  const d = new Date(date)
+  if (Number.isNaN(d.getTime())) return date
+  const [year, month, day] = d.toLocaleDateString('zh-CN', {
     year: 'numeric',
     month: 'numeric',
     day: 'numeric'
@@ -22,6 +28,10 @@ export function formatDotMonthDay(date: string) {
 
 /** 列表日期（如 `4/10/2026`），用于首页近期文章、运维教程等 */
 export function formatDateList(date: string) {
+  const iso = date.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (iso) {
+    return `${Number(iso[2])}/${Number(iso[3])}/${Number(iso[1])}`
+  }
   const d = new Date(date)
   if (Number.isNaN(d.getTime())) return date
   return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`

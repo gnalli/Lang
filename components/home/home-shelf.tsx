@@ -14,7 +14,7 @@ export type HomeSectionCard = {
 
 export function HomeShelf({ sections }: { sections: HomeSectionCard[] }) {
   return (
-    <div className="relative -mx-4 sm:-mx-6">
+    <div className="relative -mx-4 overflow-x-clip sm:-mx-6">
       <section
         id="articles"
         aria-labelledby="home-articles-heading"

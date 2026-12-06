@@ -179,10 +179,14 @@ export function HeaderAnalyticsDrawer({
       fadeFromIndex={1}
     >
       <Drawer.Portal>
-        <Drawer.Overlay
-          className="fixed inset-0 z-50 bg-foreground/15 motion-reduce:animate-none"
-          onClick={() => onOpenChange(false)}
-        />
+        {/* Radix `modal={false}` 补丁会让 Drawer.Overlay 返回 null，用普通节点承接遮罩与点击关闭 */}
+        {open ? (
+          <div
+            aria-hidden
+            className="fixed inset-0 z-50 bg-foreground/15 motion-reduce:animate-none"
+            onClick={() => onOpenChange(false)}
+          />
+        ) : null}
         <Drawer.Content
           className={cn(
             "fixed top-0 right-3 left-3 z-50 flex h-dvh flex-col bg-transparent text-popover-foreground shadow-none outline-none",

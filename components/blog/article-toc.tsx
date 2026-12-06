@@ -50,7 +50,7 @@ export function useActiveTocId(ids: string[]) {
             }
             let next: string | null = els[0]!.id
             for (const el of els) {
-                if (el.getBoundingClientRect().top <= scrollOffsetPx) {
+                if (el.getBoundingClientRect().top <= scrollOffsetPx + 2) {
                     next = el.id
                 }
             }

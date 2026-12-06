@@ -47,7 +47,9 @@ function PostRow({
       <Link
         href={`/blog/${post.slug}`}
         data-recent-index={index}
-        onMouseEnter={(event) => onActivate(event.currentTarget)}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") onActivate(event.currentTarget)
+        }}
         onFocus={(event) => onActivate(event.currentTarget)}
         className={cn(
           "group/row grid grid-cols-[4.75rem_1fr] gap-x-3 py-5 no-underline transition-colors duration-300 sm:grid-cols-[6.5rem_1fr] sm:gap-x-6 sm:py-7",
@@ -96,7 +98,12 @@ export function HomeRecentPosts({ posts }: { posts: RecentPostItem[] }) {
 
   const syncHover = React.useCallback(() => {
     const root = listRef.current
-    const row = root?.querySelector<HTMLElement>("a:focus-visible") ?? root?.querySelector<HTMLElement>("a:hover")
+    const canHover =
+      typeof window !== "undefined" &&
+      window.matchMedia("(hover: hover) and (pointer: fine)").matches
+    const row =
+      root?.querySelector<HTMLElement>("a:focus-visible") ??
+      (canHover ? root?.querySelector<HTMLElement>("a:hover") : null)
     if (row) activateRow(row)
     else setActiveIndex(null)
   }, [activateRow])
@@ -165,7 +172,7 @@ export function HomeRecentPosts({ posts }: { posts: RecentPostItem[] }) {
               ——{KNOWLEDGE_QUOTE.source}
             </footer>
           </blockquote>
-          <div className="min-h-24 [@media(hover:none)]:min-h-0 md:min-h-0">
+          <div className="hidden md:block">
             {activePost && (
               <div className="space-y-3 pt-8 text-sm leading-relaxed text-background/70">
                 {activePost.tags.length > 0 && <p>{activePost.tags.join(" · ")}</p>}
@@ -176,7 +183,7 @@ export function HomeRecentPosts({ posts }: { posts: RecentPostItem[] }) {
         </div>
 
         <div className="min-w-0 md:col-start-2 md:row-start-2">
-          <ul onMouseLeave={syncHover} onBlur={() => queueMicrotask(syncHover)} ref={listRef} role="list" className="md:mt-0">
+          <ul onPointerLeave={syncHover} onBlur={() => queueMicrotask(syncHover)} ref={listRef} role="list" className="md:mt-0">
             {items.map((post, index) => (
               <PostRow
                 key={post.slug}

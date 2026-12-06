@@ -50,7 +50,9 @@ function ArchivePostRow({
     <li className="border-b border-foreground/15 last:border-b-0">
       <Link
         href={`/blog/${post.slug}`}
-        onMouseEnter={onActivate}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") onActivate()
+        }}
         onFocus={onActivate}
         className={cn(
           "group/row grid grid-cols-[3.25rem_1fr] gap-x-4 no-underline transition-colors duration-300 sm:grid-cols-[3.5rem_1fr] sm:gap-x-6",
@@ -111,7 +113,17 @@ export function ArchiveListExpandable({ posts }: { posts: ArchivePostItem[] }) {
   }
 
   return (
-    <div className="flex flex-col" onMouseLeave={() => setActiveSlug(null)}>
+    <div
+      className="flex flex-col"
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") setActiveSlug(null)
+      }}
+      onBlur={(event) => {
+        const next = event.relatedTarget
+        if (next instanceof Node && event.currentTarget.contains(next)) return
+        setActiveSlug(null)
+      }}
+    >
       {groups.map((group, groupIndex) => (
         <motion.section
           key={`${group.year}-${groupIndex}`}

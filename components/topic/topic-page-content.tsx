@@ -76,7 +76,9 @@ function TopicPostRow({
     <li className="border-b border-foreground/15 last:border-b-0">
       <Link
         href={`/blog/${post.slug}`}
-        onMouseEnter={onActivate}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") onActivate()
+        }}
         onFocus={onActivate}
         className={cn(
           "group/row relative grid grid-cols-1 gap-y-1.5 no-underline transition-colors duration-300 sm:grid-cols-[6.5rem_1fr] sm:gap-x-6",
@@ -216,7 +218,17 @@ export function TopicPageContent({
         </div>
 
         {pageItems.length > 0 ? (
-          <ul role="list" onMouseLeave={() => setActiveIndex(null)}>
+          <ul
+            role="list"
+            onPointerLeave={(event) => {
+              if (event.pointerType === "mouse") setActiveIndex(null)
+            }}
+            onBlur={(event) => {
+              const next = event.relatedTarget
+              if (next instanceof Node && event.currentTarget.contains(next)) return
+              setActiveIndex(null)
+            }}
+          >
             {pageItems.map((post, index) => (
               <TopicPostRow
                 key={post.slug}
@@ -233,7 +245,10 @@ export function TopicPageContent({
         <TopicPagination
           page={currentPage}
           totalPages={totalPages}
-          onPageChange={setPage}
+          onPageChange={(nextPage) => {
+            setActiveIndex(null)
+            setPage(nextPage)
+          }}
         />
       </div>
     </div>

@@ -103,15 +103,37 @@ function DonateQrSlot({
 
 function TocDonateButton() {
     const { message, wechatImage, alipayImage } = siteConfig.donate
+    const [open, setOpen] = React.useState(false)
+    const rootRef = React.useRef<HTMLDivElement>(null)
+
+    React.useEffect(() => {
+        if (!open) return
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setOpen(false)
+        }
+        const onPointerDown = (event: PointerEvent) => {
+            if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
+                setOpen(false)
+            }
+        }
+        document.addEventListener("keydown", onKeyDown)
+        document.addEventListener("pointerdown", onPointerDown)
+        return () => {
+            document.removeEventListener("keydown", onKeyDown)
+            document.removeEventListener("pointerdown", onPointerDown)
+        }
+    }, [open])
 
     return (
-        <div className="group/donate relative flex flex-col items-center">
+        <div ref={rootRef} className="group/donate relative flex flex-col items-center">
             <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
                 className="text-muted-foreground hover:text-foreground"
                 aria-label="打赏"
+                aria-expanded={open}
+                onClick={() => setOpen((prev) => !prev)}
             >
                 <Gift className="size-3.5 shrink-0" aria-hidden />
             </Button>
@@ -119,16 +141,19 @@ function TocDonateButton() {
                 className={cn(
                     "pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[0.625rem] leading-none text-muted-foreground",
                     "opacity-0 transition-opacity duration-200 ease-out",
-                    "group-hover/donate:opacity-100",
+                    "group-hover/donate:opacity-100 group-focus-within/donate:opacity-100",
+                    open && "opacity-100",
                 )}
             >
                 好活当赏
             </span>
             <div
                 className={cn(
-                    "pointer-events-none absolute bottom-full left-1/2 z-50 w-[min(21rem,calc(100vw-2rem))] -translate-x-[calc(50%+1.5rem)] pt-2",
+                    "pointer-events-none absolute bottom-full right-0 z-50 w-[min(21rem,calc(100vw-2rem))] pb-2",
                     "opacity-0 transition-opacity duration-200 ease-out",
                     "group-hover/donate:pointer-events-auto group-hover/donate:opacity-100",
+                    "group-focus-within/donate:pointer-events-auto group-focus-within/donate:opacity-100",
+                    open && "pointer-events-auto opacity-100",
                 )}
             >
                 <div className="overflow-hidden rounded-xl border border-border/70 bg-card px-4 pb-4 pt-3 shadow-lg">

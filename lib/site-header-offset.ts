@@ -21,7 +21,7 @@ export const SITE_HEADER_OFFSET = {
    * mobile 留白 5rem / sm 4.5rem，与改 Header 前视觉接近
    */
   notFoundMainHeight:
-    "min-h-0 h-[calc(100svh-var(--site-header-height)-5rem)] max-h-[calc(100svh-var(--site-header-height)-5rem)] sm:h-[calc(100svh-var(--site-header-height)-4.5rem)] sm:max-h-[calc(100svh-var(--site-header-height)-4.5rem)]",
+    "min-h-[calc(100svh-var(--site-header-height)-5rem)] sm:min-h-[calc(100svh-var(--site-header-height)-4.5rem)]",
 } as const
 
 /** 读取 `--site-header-height` 的像素值（TOC 滚动高亮等客户端逻辑） */

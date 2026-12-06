@@ -17,7 +17,7 @@ export default function NotFound() {
       <main
         id="not-found"
         className={cn(
-          "mx-auto flex w-full max-w-3xl flex-col items-center justify-center overflow-hidden",
+          "mx-auto flex w-full max-w-3xl flex-col items-center justify-center",
           SITE_HEADER_OFFSET.notFoundMainHeight,
           "px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-2 sm:pt-4"
         )}

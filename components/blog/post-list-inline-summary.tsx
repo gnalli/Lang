@@ -26,7 +26,8 @@ export function PostListInlineSummary({
     <>
       <p
         className={cn(
-          "mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground",
+          "mt-2 line-clamp-2 text-sm leading-relaxed transition-colors",
+          active ? activeClassName : "text-muted-foreground",
           "[@media(hover:hover)_and_(pointer:fine)]:hidden",
           className,
         )}

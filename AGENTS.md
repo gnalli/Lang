@@ -39,8 +39,8 @@
 **导航必须等距。** 链接组内搜索、导航链接与主题切换共用 `gap-x-3 max-[375px]:gap-x-2.5 sm:gap-x-5`。搜索按钮在「文章」前面，和链接组同一条 gap。文字链接共用 `headerNavLinkClass`，图标按钮共用 `headerIconButtonClass`（`components/header/nav-link-class.ts`），不要加圆形边框。
 
 **首页下层。** 视觉细则见 `DESIGN.md` 第 9 节，改代码时必须守住：
-- **双底色交替**：仅用 `bg-background`（Hero、文章）与 `bg-foreground`（近期文章、作品）交替，不加第三种底色；底色写在 `ParticleScroll` 外层 `<section>` 上。
-- **顶栏与页脚跟随**：顶栏在首页滚动后取正下方区块实色（无边框/毛玻璃），压在墨色块上时加 `data-ink`；首页页脚始终与作品块反色，内页页脚亮色 `#252525`、暗色 `#f8f4ee`。
+- **双底色交替**：仅用 `bg-background`（Hero、文章）与 `bg-foreground`（近期文章、作品）交替，不加第三种底色；底色写在 `ParticleScroll` 外层容器（`div` / `section`）上。
+- **顶栏与页脚跟随**：顶栏在首页滚动后取正下方区块实色（无边框/毛玻璃），压在墨色块上时加 `data-ink`；首页页脚（`data-footer="home"`）始终与作品块反色，内页页脚（`data-footer="page"`）色值见 `app/globals.css` 与 `DESIGN.md` 第 8 节。
 - **ParticleScroll 范围**：仅近期文章与文章目录各包一段（同成形线），作品区直接展示；近期文章悬停仅在行底边过成形线后触发，且悬停期间不重拍粒子。
 - **作品数据与路由**：条目维护在 `siteConfig.works`，截图随主题切 `image.light` / `image.dark`；仅当 `moreHref` 为 `/products/[slug]` 时生成详情页。
 - **锚点**：顶栏「文章」「作品」链到 `/#articles`、`/#works`，使用 `SITE_HEADER_OFFSET.anchorScrollMargin`。
@@ -54,6 +54,8 @@
 **密钥与可选服务。** `SUPABASE_SERVICE_ROLE_KEY`、`GITHUB_TOKEN` 只在服务端使用。未配置时返回空数据或 `ok: false`，不能让构建失败，也不能写进客户端。不要读取、打印或提交 `.env`。
 
 **第三方主题成对改。** Giscus 改 `public/giscus/site-light.css` 与 `site-dark.css`。不要去掉 `next.config.mjs` 里 `/giscus/*` 的 CORS 头。
+
+**依赖补丁。** `patches/` 维护了 `@content-collections/core`（容器 0-CPU 兜底）与 `vaul`（非模态防滚动抖动）的 `patch-package` 补丁，由 `postinstall` 自动应用；升级这两个依赖前需核对并同步更新补丁。
 
 ## 组件怎么拆
 

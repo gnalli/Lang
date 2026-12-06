@@ -38,7 +38,7 @@ export function ArticleLink({ href, children, className, ...rest }: AnchorProps)
         )
     }
 
-    if (h.startsWith("/")) {
+    if (h.startsWith("/") && !h.startsWith("//")) {
         return (
             <Link href={h} className={cn(className)} {...rest}>
                 {children}
