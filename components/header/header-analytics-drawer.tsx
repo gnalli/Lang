@@ -150,7 +150,20 @@ export function HeaderAnalyticsDrawer({
     let cancelled = false
     setLoading(true)
     void fetch("/api/analytics/site-trends", { credentials: "same-origin" })
-      .then(async (res) => (await res.json()) as TrendsPayload)
+      .then(async (res) => {
+        const body = (await res.json()) as Partial<TrendsPayload> | null
+        if (
+          body &&
+          typeof body.ok === "boolean" &&
+          Array.isArray(body.series)
+        ) {
+          return body as TrendsPayload
+        }
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`)
+        }
+        throw new Error("Invalid trends payload")
+      })
       .then((body) => {
         if (!cancelled) setPayload(body)
       })

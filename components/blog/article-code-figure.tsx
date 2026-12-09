@@ -31,6 +31,13 @@ function flattenText(node: React.ReactNode): string {
 }
 
 function findLanguageInTree(node: React.ReactNode): string | undefined {
+    if (Array.isArray(node)) {
+        for (const child of node) {
+            const found = findLanguageInTree(child)
+            if (found) return found
+        }
+        return undefined
+    }
     if (!React.isValidElement(node)) return undefined
 
     const props = node.props as Record<string, unknown> & {
@@ -50,6 +57,13 @@ function findLanguageInTree(node: React.ReactNode): string | undefined {
 }
 
 function findCodeTextInTree(node: React.ReactNode): string {
+    if (Array.isArray(node)) {
+        for (const child of node) {
+            const found = findCodeTextInTree(child)
+            if (found) return found
+        }
+        return ""
+    }
     if (!React.isValidElement(node)) return ""
 
     if (isPreElement(node)) {

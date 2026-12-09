@@ -1,6 +1,7 @@
 "use client"
 
 import Giscus from "@giscus/react"
+import { usePathname } from "next/navigation"
 import { useMemo, useSyncExternalStore } from "react"
 import { useTheme } from "next-themes"
 
@@ -29,6 +30,7 @@ function giscusThemeUrl(theme: "light" | "dark", origin: string) {
 }
 
 export default function Comments() {
+    const pathname = usePathname()
     const { resolvedTheme } = useTheme()
     const mounted = useClientMounted()
 
@@ -48,6 +50,7 @@ export default function Comments() {
 
     return (
         <Giscus
+            key={pathname}
             id="comments"
             repo="gnalli/Lang"
             repoId="R_kgDOR4-pxA"

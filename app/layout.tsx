@@ -6,7 +6,6 @@ import { siteConfig, siteAuthors } from "@/lib/config"
 import Header from "@/components/header"
 import { ScrollProgressBar } from "@/components/scroll-progress-bar"
 import { GoogleAnalytics } from '@next/third-parties/google'
-import { Agentation } from "agentation"
 
 export const metadata = {
   title: siteConfig.site.title,
@@ -24,11 +23,16 @@ export const metadata = {
   icons: siteConfig.site.icons,
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const DevAgentation =
+    process.env.NODE_ENV === "development"
+      ? (await import("agentation")).Agentation
+      : null
+
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
@@ -41,7 +45,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-w-0 bg-background">
-        {process.env.NODE_ENV === "development" && <Agentation />}
+        {DevAgentation ? <DevAgentation /> : null}
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

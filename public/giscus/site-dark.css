@@ -2,6 +2,11 @@
   color-scheme: dark;
 }
 
+html,
+body {
+  background-color: #252525;
+}
+
 main {
   --color-prettylights-syntax-comment: #a8a89e;
   --color-prettylights-syntax-constant: #f8f4ee;
@@ -63,7 +68,7 @@ main {
   --color-fg-muted: #c4c4ba;
   --color-fg-subtle: #a8a89e;
   --color-fg-on-emphasis: #252525;
-  --color-canvas-default: transparent;
+  --color-canvas-default: #252525;
   --color-canvas-overlay: #2c2e2c;
   --color-canvas-inset: #252525;
   --color-canvas-subtle: #323432;

@@ -1,17 +1,15 @@
 import { siteConfig } from "@/lib/config"
 
-/** 与 `siteConfig.site.image` 同源 CDN，用于 `/api/proxy-image` 白名单（支持绝对 URL 或相对 `metadataBase`） */
+/** 与 `siteConfig.site.image` 同源的外部 CDN 主机，用于 `/api/proxy-image` 白名单（排除本站域名防自引用） */
 function imageCdnHostname(): string | null {
     const raw = siteConfig.site.image.trim()
-    if (!raw) return null
+    if (!raw || !/^https:\/\//i.test(raw)) return null
     try {
-        return new URL(raw).hostname.toLowerCase()
+        const host = new URL(raw).hostname.toLowerCase()
+        const siteHost = siteConfig.seo.metadataBase.hostname.toLowerCase()
+        return host === siteHost ? null : host
     } catch {
-        try {
-            return new URL(raw, siteConfig.seo.metadataBase).hostname.toLowerCase()
-        } catch {
-            return null
-        }
+        return null
     }
 }
 

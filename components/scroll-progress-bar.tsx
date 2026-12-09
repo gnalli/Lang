@@ -1,9 +1,11 @@
 "use client"
 
 import * as React from "react"
+import { usePathname } from "next/navigation"
 
 /** 页面顶部阅读进度条：随滚动从左向右填充 */
 export function ScrollProgressBar() {
+    const pathname = usePathname()
     const [progress, setProgress] = React.useState(0)
 
     React.useEffect(() => {
@@ -16,21 +18,28 @@ export function ScrollProgressBar() {
             setProgress(Math.min(1, Math.max(0, next)))
         }
 
-        const onScroll = () => {
+        const scheduleUpdate = () => {
             cancelAnimationFrame(raf)
             raf = requestAnimationFrame(update)
         }
 
         update()
-        window.addEventListener("scroll", onScroll, { passive: true })
-        window.addEventListener("resize", onScroll, { passive: true })
+        window.addEventListener("scroll", scheduleUpdate, { passive: true })
+        window.addEventListener("resize", scheduleUpdate, { passive: true })
+
+        let resizeObserver: ResizeObserver | null = null
+        if (typeof ResizeObserver !== "undefined") {
+            resizeObserver = new ResizeObserver(scheduleUpdate)
+            resizeObserver.observe(document.documentElement)
+        }
 
         return () => {
             cancelAnimationFrame(raf)
-            window.removeEventListener("scroll", onScroll)
-            window.removeEventListener("resize", onScroll)
+            window.removeEventListener("scroll", scheduleUpdate)
+            window.removeEventListener("resize", scheduleUpdate)
+            resizeObserver?.disconnect()
         }
-    }, [])
+    }, [pathname])
 
     return (
         <div

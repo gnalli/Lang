@@ -26,17 +26,28 @@ export async function GET() {
 
   const BATCH_SIZE = 1000
   const MAX_BATCHES = 50
-  const rows: { created_at: string; visitor_id: string | number }[] = []
+  const rows: { id: string; created_at: string; visitor_id: string | number }[] = []
+  const endIso = end.toISOString()
+  let cursorCreatedAt: string | null = null
+  let cursorId: string | null = null
 
   for (let batch = 0; batch < MAX_BATCHES; batch++) {
-    const from = batch * BATCH_SIZE
-    const to = from + BATCH_SIZE - 1
-    const { data, error } = await supabase
+    let query = supabase
       .from("page_views")
-      .select("created_at, visitor_id")
+      .select("id, created_at, visitor_id")
       .gte("created_at", startUtc.toISOString())
+      .lte("created_at", endIso)
+      .order("created_at", { ascending: true })
       .order("id", { ascending: true })
-      .range(from, to)
+      .limit(BATCH_SIZE)
+
+    if (cursorCreatedAt !== null && cursorId !== null) {
+      query = query.or(
+        `created_at.gt.${cursorCreatedAt},and(created_at.eq.${cursorCreatedAt},id.gt.${cursorId})`,
+      )
+    }
+
+    const { data, error } = await query
 
     if (error) {
       console.error("[analytics/site-trends]", error.message)
@@ -46,9 +57,12 @@ export async function GET() {
       )
     }
 
-    const chunk = (data ?? []) as { created_at: string; visitor_id: string | number }[]
+    const chunk = (data ?? []) as { id: string; created_at: string; visitor_id: string | number }[]
     rows.push(...chunk)
     if (chunk.length < BATCH_SIZE) break
+    const last = chunk[chunk.length - 1]!
+    cursorCreatedAt = last.created_at
+    cursorId = last.id
   }
 
   const byDay = new Map<string, { pv: number; visitors: Set<string> }>()

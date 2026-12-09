@@ -36,6 +36,9 @@ export function getActiveTocRange(items: TocItem[], activeIndex: number, minDept
     if (items.length === 0 || activeIndex < 0) {
         return { start: 0, end: 0 }
     }
+    if (items[activeIndex]!.depth === minDepth) {
+        return { start: activeIndex, end: activeIndex }
+    }
 
     let start = activeIndex
     for (let i = activeIndex - 1; i >= 0; i--) {
@@ -319,7 +322,7 @@ export function ArticleTocFumadocs({
                 className={cn(
                     "relative",
                     scrollable &&
-                        "toc-scroll max-h-[min(40rem,calc(100dvh-7rem))] overflow-y-auto scroll-smooth",
+                        "toc-scroll max-h-[min(40rem,calc(100dvh-12rem))] overflow-y-auto scroll-smooth",
                 )}
             >
                 {track ? (
@@ -388,7 +391,7 @@ export function ArticleTocFumadocs({
                                         visibleIndex === visibleIndices.length - 1 && "pb-0",
                                     )}
                                 >
-                                    {visibleIndex > 0 && upperOffset !== lineX ? (
+                                    {!track && visibleIndex > 0 && upperOffset !== lineX ? (
                                         <svg
                                             aria-hidden
                                             viewBox={`${Math.min(lineX, upperOffset)} 0 ${Math.abs(upperOffset - lineX) + 1} 12`}
@@ -407,15 +410,17 @@ export function ArticleTocFumadocs({
                                             />
                                         </svg>
                                     ) : null}
-                                    <span
-                                        aria-hidden
-                                        className={cn(
-                                            "absolute inset-y-0 -z-1 w-px bg-border/80",
-                                            upperOffset !== lineX && "top-1.5",
-                                            lowerOffset !== lineX && "bottom-1.5",
-                                        )}
-                                        style={{ insetInlineStart: lineX }}
-                                    />
+                                    {!track ? (
+                                        <span
+                                            aria-hidden
+                                            className={cn(
+                                                "absolute inset-y-0 -z-1 w-px bg-border/80",
+                                                upperOffset !== lineX && "top-1.5",
+                                                lowerOffset !== lineX && "bottom-1.5",
+                                            )}
+                                            style={{ insetInlineStart: lineX }}
+                                        />
+                                    ) : null}
                                     <span className="line-clamp-3">{label}</span>
                                 </a>
                             </li>

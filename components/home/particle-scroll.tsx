@@ -543,6 +543,8 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
   let near = false
   let fontsReady = false
   let capturePending = true
+  const imageAbort = new AbortController()
+  const waitingImages = new Set<HTMLImageElement>()
 
   const setMask = (y: number | null) => {
     const next = y === null ? -1 : Math.round(y)
@@ -626,14 +628,17 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
       if (img.complete && img.naturalWidth > 0) continue
       if (img.dataset.particleWait === "1") continue
       img.dataset.particleWait = "1"
+      waitingImages.add(img)
       img.addEventListener(
         "load",
         () => {
+          waitingImages.delete(img)
           delete img.dataset.particleWait
+          if (destroyed) return
           forceSnapshot = true
           scheduleSnapshot(32)
         },
-        { once: true },
+        { once: true, signal: imageAbort.signal },
       )
     }
   }
@@ -843,8 +848,20 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
   }
   content.addEventListener("pointerleave", onPointerLeave)
 
+  const syncScrollState = () => {
+    const scrollY = window.scrollY
+    lastScroll = scrollY
+    scrollSmooth = scrollY
+    lag = 0
+  }
+
   const onScroll = () => start()
-  const onVisibility = () => start()
+  const onVisibility = () => {
+    if (!document.hidden) {
+      syncScrollState()
+      start()
+    }
+  }
   window.addEventListener("scroll", onScroll, { passive: true })
   document.addEventListener("visibilitychange", onVisibility)
 
@@ -882,7 +899,9 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
 
   const intersection = new IntersectionObserver(
     (entries) => {
+      const wasNear = near
       near = entries[entries.length - 1]?.isIntersecting ?? true
+      if (near && !wasNear) syncScrollState()
       if (near && capturePending) snapshot(true)
       else if (near) start()
     },
@@ -899,6 +918,11 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
 
   return () => {
     destroyed = true
+    imageAbort.abort()
+    for (const img of waitingImages) {
+      delete img.dataset.particleWait
+    }
+    waitingImages.clear()
     cancelAnimationFrame(raf)
     clearTimeout(snapshotTimer)
     window.removeEventListener("scroll", onScroll)

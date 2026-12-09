@@ -104,12 +104,23 @@ function DonateQrSlot({
 function TocDonateButton() {
     const { message, wechatImage, alipayImage } = siteConfig.donate
     const [open, setOpen] = React.useState(false)
+    const [placeBelow, setPlaceBelow] = React.useState(false)
     const rootRef = React.useRef<HTMLDivElement>(null)
+    const buttonRef = React.useRef<HTMLButtonElement>(null)
+
+    const updatePlacement = React.useCallback(() => {
+        const rect = rootRef.current?.getBoundingClientRect()
+        if (!rect) return
+        setPlaceBelow(rect.top < 320)
+    }, [])
 
     React.useEffect(() => {
         if (!open) return
         const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape") setOpen(false)
+            if (event.key === "Escape") {
+                setOpen(false)
+                buttonRef.current?.blur()
+            }
         }
         const onPointerDown = (event: PointerEvent) => {
             if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
@@ -125,15 +136,26 @@ function TocDonateButton() {
     }, [open])
 
     return (
-        <div ref={rootRef} className="group/donate relative flex flex-col items-center">
+        <div
+            ref={rootRef}
+            className="group/donate relative flex flex-col items-center"
+            onPointerEnter={updatePlacement}
+        >
             <Button
+                ref={buttonRef}
                 type="button"
                 variant="ghost"
                 size="icon-sm"
                 className="text-muted-foreground hover:text-foreground"
                 aria-label="打赏"
                 aria-expanded={open}
-                onClick={() => setOpen((prev) => !prev)}
+                onClick={() => {
+                    updatePlacement()
+                    setOpen((prev) => {
+                        if (prev) buttonRef.current?.blur()
+                        return !prev
+                    })
+                }}
             >
                 <Gift className="size-3.5 shrink-0" aria-hidden />
             </Button>
@@ -141,7 +163,7 @@ function TocDonateButton() {
                 className={cn(
                     "pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[0.625rem] leading-none text-muted-foreground",
                     "opacity-0 transition-opacity duration-200 ease-out",
-                    "group-hover/donate:opacity-100 group-focus-within/donate:opacity-100",
+                    "group-hover/donate:opacity-100",
                     open && "opacity-100",
                 )}
             >
@@ -149,10 +171,10 @@ function TocDonateButton() {
             </span>
             <div
                 className={cn(
-                    "pointer-events-none absolute bottom-full right-0 z-50 w-[min(21rem,calc(100vw-2rem))] pb-2",
+                    "pointer-events-none absolute right-0 z-50 w-[min(21rem,calc(100vw-2rem))]",
+                    placeBelow ? "top-full pt-2" : "bottom-full pb-2",
                     "opacity-0 transition-opacity duration-200 ease-out",
                     "group-hover/donate:pointer-events-auto group-hover/donate:opacity-100",
-                    "group-focus-within/donate:pointer-events-auto group-focus-within/donate:opacity-100",
                     open && "pointer-events-auto opacity-100",
                 )}
             >
@@ -185,6 +207,15 @@ type Props = {
 
 export function ArticleTocSidebarActions({ slug, className }: Props) {
     const [copied, setCopied] = React.useState(false)
+    const copiedTimerRef = React.useRef<number | null>(null)
+
+    React.useEffect(() => {
+        return () => {
+            if (copiedTimerRef.current !== null) {
+                window.clearTimeout(copiedTimerRef.current)
+            }
+        }
+    }, [])
 
     const scrollToTop = React.useCallback(() => {
         document.getElementById("blog-post-top")?.scrollIntoView({
@@ -194,19 +225,55 @@ export function ArticleTocSidebarActions({ slug, className }: Props) {
     }, [])
 
     const copyMarkdown = React.useCallback(async () => {
-        try {
+        const fetchText = async () => {
             const response = await fetch(
                 `/api/blog/${encodeURIComponent(slug)}/raw`,
             )
-            if (!response.ok) return
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`)
+            }
             const text = await response.text()
-            if (!text) return
-            await navigator.clipboard.writeText(text)
-        } catch {
-            return
+            if (!text) {
+                throw new Error("Empty markdown")
+            }
+            return text
         }
+
+        const textPromise = fetchText()
+
+        try {
+            if (
+                typeof ClipboardItem !== "undefined" &&
+                typeof navigator.clipboard?.write === "function"
+            ) {
+                await navigator.clipboard.write([
+                    new ClipboardItem({
+                        "text/plain": textPromise.then(
+                            (text) => new Blob([text], { type: "text/plain" }),
+                        ),
+                    }),
+                ])
+            } else {
+                const text = await textPromise
+                await navigator.clipboard.writeText(text)
+            }
+        } catch {
+            try {
+                const text = await textPromise
+                await navigator.clipboard.writeText(text)
+            } catch {
+                return
+            }
+        }
+
         setCopied(true)
-        window.setTimeout(() => setCopied(false), 2000)
+        if (copiedTimerRef.current !== null) {
+            window.clearTimeout(copiedTimerRef.current)
+        }
+        copiedTimerRef.current = window.setTimeout(() => {
+            setCopied(false)
+            copiedTimerRef.current = null
+        }, 2000)
     }, [slug])
 
     return (

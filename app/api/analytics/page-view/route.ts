@@ -1,11 +1,28 @@
 import { randomUUID } from "node:crypto"
+import { allBlogs } from "content-collections"
 import { NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
 import { PAGE_VIEW_DEBOUNCE_MINUTES } from "@/lib/analytics-config"
+import { siteConfig } from "@/lib/config"
 import { getSupabaseAdmin } from "@/lib/supabase-auth"
 
 const COOKIE = "blog_vid"
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 400
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+const VALID_BLOG_SLUGS = new Set(allBlogs.map((blog) => blog.slug))
+const ALLOWED_STATIC_PATHS = new Set<string>([
+  "/",
+  "/ops",
+  "/ai",
+  "/notes",
+  "/archive",
+  "/about",
+  ...siteConfig.works
+    .map((work) => work.moreHref)
+    .filter((href) => href.startsWith("/products/")),
+])
 
 const bodySchema = z.object({
   path: z.string().min(1).max(2048).regex(/^\//u),
@@ -33,13 +50,19 @@ export async function POST(request: NextRequest) {
   const { path, slug: rawSlug } = parsed.data
   const slug = rawSlug === undefined ? null : rawSlug
 
-  if (slug && path !== `/blog/${slug}`) {
-    return NextResponse.json({ ok: false, reason: "path_slug_mismatch" }, { status: 400 })
+  if (slug !== null) {
+    if (!VALID_BLOG_SLUGS.has(slug) || path !== `/blog/${slug}`) {
+      return NextResponse.json({ ok: false, reason: "invalid_blog_target" }, { status: 400 })
+    }
+  } else if (!ALLOWED_STATIC_PATHS.has(path)) {
+    return NextResponse.json({ ok: false, reason: "invalid_path" }, { status: 400 })
   }
 
-  let visitorId = request.cookies.get(COOKIE)?.value
-  const isNewVisitor = !visitorId
-  if (!visitorId) visitorId = randomUUID()
+  const rawVisitorId = request.cookies.get(COOKIE)?.value
+  const hasValidVisitorId =
+    typeof rawVisitorId === "string" && UUID_RE.test(rawVisitorId)
+  const visitorId = hasValidVisitorId ? rawVisitorId : randomUUID()
+  const isNewVisitor = !hasValidVisitorId
 
   const debounceSince = new Date(
     Date.now() - PAGE_VIEW_DEBOUNCE_MINUTES * 60 * 1000,
@@ -56,7 +79,11 @@ export async function POST(request: NextRequest) {
     ? debounceQuery.eq("slug", slug)
     : debounceQuery.is("slug", null).eq("path", path)
 
-  const { data: recentHit } = await debounceQuery
+  const { data: recentHit, error: debounceError } = await debounceQuery
+  if (debounceError) {
+    console.error("[analytics] debounce query:", debounceError.message)
+    return NextResponse.json({ ok: false, reason: "db_error" }, { status: 500 })
+  }
 
   if (recentHit?.length) {
     const res = NextResponse.json({ ok: true, deduped: true })

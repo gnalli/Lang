@@ -39,11 +39,11 @@ function ThemeHotkey() {
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat) {
+      if (event.defaultPrevented || event.repeat || event.isComposing) {
         return
       }
 
-      if (event.metaKey || event.ctrlKey || event.altKey) {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
         return
       }
 
@@ -56,6 +56,10 @@ function ThemeHotkey() {
       }
 
       if (document.querySelector('[role="dialog"]')) {
+        return
+      }
+
+      if (!resolvedTheme) {
         return
       }
 

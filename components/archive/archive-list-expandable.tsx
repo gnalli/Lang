@@ -104,6 +104,14 @@ export function ArchiveListExpandable({ posts }: { posts: ArchivePostItem[] }) {
     setVisibleCount(Math.min(PAGE_SIZE, posts.length))
   }, [posts.length])
 
+  const totalCountByYear = React.useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const group of groupByYear(posts)) {
+      counts.set(group.year, (counts.get(group.year) ?? 0) + group.items.length)
+    }
+    return counts
+  }, [posts])
+
   const visiblePosts = posts.slice(0, visibleCount)
   const groups = groupByYear(visiblePosts)
   const hasMore = visibleCount < posts.length
@@ -149,7 +157,7 @@ export function ArchiveListExpandable({ posts }: { posts: ArchivePostItem[] }) {
               {group.year}
             </span>
             <span className="text-xs font-normal tabular-nums text-muted-foreground sm:text-sm">
-              （共 {group.items.length} 篇）
+              （共 {totalCountByYear.get(group.year) ?? group.items.length} 篇）
             </span>
           </h2>
 

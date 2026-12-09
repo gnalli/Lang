@@ -37,6 +37,18 @@ function getBlog(slug: string) {
     return allBlogs.find((b) => b.slug === slug) ?? null
 }
 
+function toSafeIsoDate(value: string | undefined) {
+    if (!value) return undefined
+    const d = new Date(value)
+    return Number.isNaN(d.getTime()) ? undefined : d.toISOString()
+}
+
+function compareBlogDesc(a: { date: string; slug: string }, b: { date: string; slug: string }) {
+    const diff = new Date(b.date).getTime() - new Date(a.date).getTime()
+    if (!Number.isNaN(diff) && diff !== 0) return diff
+    return b.slug.localeCompare(a.slug)
+}
+
 export function generateStaticParams() {
     return allBlogs.map((blog) => ({ slug: blog.slug }))
 }
@@ -66,8 +78,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
             url,
             locale: siteConfig.seo.openGraph.locale,
             siteName: siteConfig.seo.openGraph.siteName,
-            publishedTime: new Date(blog.date).toISOString(),
-            modifiedTime: new Date(blog.updated ?? blog.date).toISOString(),
+            publishedTime: toSafeIsoDate(blog.date),
+            modifiedTime: toSafeIsoDate(blog.updated ?? blog.date),
             authors: [siteConfig.site.author.name],
             images: ogImages,
         },
@@ -89,11 +101,9 @@ export default async function BlogPostPage({ params }: PageProps) {
                 currentTags.has(tag.toLowerCase()),
             )
         })
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        .sort(compareBlogDesc)
 
-    const timeline = [...sameTagBlogs, blog].sort(
-        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-    )
+    const timeline = [...sameTagBlogs, blog].sort(compareBlogDesc)
     const currentIndex = timeline.findIndex((item) => item.slug === blog.slug)
     const prevBlog = currentIndex > 0 ? timeline[currentIndex - 1] : null
     const nextBlog = currentIndex >= 0 && currentIndex < timeline.length - 1

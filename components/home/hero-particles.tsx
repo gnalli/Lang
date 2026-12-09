@@ -318,6 +318,7 @@ export function HeroParticles({ reduceMotion }: { reduceMotion: boolean }) {
     const onPointerMove = (event: PointerEvent) => {
       if (!visible || document.hidden || event.pointerType !== "mouse") return
       const rect = container.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return
       pointerNdc.set(
         ((event.clientX - rect.left) / rect.width) * 2 - 1,
         -((event.clientY - rect.top) / rect.height) * 2 + 1,

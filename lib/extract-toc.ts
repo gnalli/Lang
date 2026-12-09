@@ -7,8 +7,17 @@ export type TocItem = {
     id: string
 }
 
-function stripFencedCode(markdown: string): string {
-    return markdown.replace(/```[\s\S]*?```/g, "")
+function stripInlineMarkdown(raw: string): string {
+    return raw
+        .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/(\*\*|__)(.*?)\1/g, "$2")
+        .replace(/(\*|_)(.*?)\1/g, "$2")
+        .replace(/~~(.*?)~~/g, "$1")
+        .replace(/<[^>]+>/g, "")
+        .replace(/\\([\\`*_{}[\]()#+\-.!])/g, "$1")
+        .trim()
 }
 
 /** 目录展示用：去掉主章节「1. xxx」前的序号，避免与列表序号混淆 */
@@ -67,16 +76,38 @@ export function getVisibleTocIndices(
 
 /** 与 rehype-slug / github-slugger 一致的 id，供大纲锚点跳转 */
 export function extractToc(markdown: string): TocItem[] {
-    const body = stripFencedCode(markdown)
     const slugger = new GithubSlugger()
     const items: TocItem[] = []
+    let fenceChar: "`" | "~" | null = null
+    let fenceLen = 0
 
-    for (const line of body.split("\n")) {
+    for (const line of markdown.split(/\r?\n/)) {
         const trimmed = line.trim()
+        const fenceMatch = /^(`{3,}|~{3,})/.exec(trimmed)
+        if (fenceMatch) {
+            const marker = fenceMatch[1]!
+            const char = marker[0] as "`" | "~"
+            if (fenceChar === null) {
+                fenceChar = char
+                fenceLen = marker.length
+                continue
+            }
+            if (
+                char === fenceChar &&
+                marker.length >= fenceLen &&
+                trimmed.slice(marker.length).trim() === ""
+            ) {
+                fenceChar = null
+                fenceLen = 0
+                continue
+            }
+        }
+        if (fenceChar !== null) continue
+
         const m = /^(#{1,6})\s+(.+?)(?:\s+#*)?$/.exec(trimmed)
         if (!m) continue
         const depth = m[1]!.length
-        const text = m[2]!.trim()
+        const text = stripInlineMarkdown(m[2]!.trim())
         if (!text) continue
         items.push({ depth, text, id: slugger.slug(text) })
     }

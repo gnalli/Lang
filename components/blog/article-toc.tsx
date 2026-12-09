@@ -49,9 +49,17 @@ export function useActiveTocId(ids: string[]) {
                 return
             }
             let next: string | null = els[0]!.id
-            for (const el of els) {
-                if (el.getBoundingClientRect().top <= scrollOffsetPx + 2) {
-                    next = el.id
+            const reachedBottom =
+                document.documentElement.scrollHeight > window.innerHeight &&
+                window.scrollY + window.innerHeight >=
+                    document.documentElement.scrollHeight - 2
+            if (reachedBottom) {
+                next = els[els.length - 1]!.id
+            } else {
+                for (const el of els) {
+                    if (el.getBoundingClientRect().top <= scrollOffsetPx + 2) {
+                        next = el.id
+                    }
                 }
             }
             setActiveId((prev) => (prev === next ? prev : next))

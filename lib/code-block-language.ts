@@ -172,7 +172,7 @@ const LANGUAGE_MAP: Record<string, CodeBlockLanguageMeta> = {
 
 export function resolveCodeBlockLanguage(lang?: string | null): CodeBlockLanguageMeta {
     const key = lang?.trim().toLowerCase()
-    if (key && LANGUAGE_MAP[key]) return LANGUAGE_MAP[key]
+    if (key && Object.hasOwn(LANGUAGE_MAP, key)) return LANGUAGE_MAP[key]!
 
     if (!key) {
         return LANGUAGE_MAP.text!
@@ -180,7 +180,7 @@ export function resolveCodeBlockLanguage(lang?: string | null): CodeBlockLanguag
 
     const badge = key.length <= 4 ? key.toUpperCase() : key.slice(0, 4).toUpperCase()
     return {
-        label: lang!,
+        label: lang!.trim(),
         badge,
         badgeClassName: "bg-muted-foreground/80 text-background",
     }

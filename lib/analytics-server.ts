@@ -43,6 +43,9 @@ async function fetchSlugPvMap(slugs: string[]): Promise<Record<string, number>> 
       }
     } else if (viewError) {
       console.error("[analytics] blog_page_view_stats batch:", viewError.message)
+      if (totalsError) {
+        throw viewError
+      }
     }
   }
 
@@ -59,9 +62,13 @@ function getSlugPvMap(slugs: string[]): Promise<Record<string, number>> {
   )()
 }
 
-/** 单篇博文 PV；Supabase 未配置时返回 null */
+/** 单篇博文 PV；Supabase 未配置或查询失败时返回 null */
 export async function getBlogSlugPageViews(slug: string): Promise<number | null> {
   if (!getSupabaseAdmin()) return null
-  const map = await getSlugPvMap([slug])
-  return map[slug] ?? 0
+  try {
+    const map = await getSlugPvMap([slug])
+    return map[slug] ?? 0
+  } catch {
+    return null
+  }
 }

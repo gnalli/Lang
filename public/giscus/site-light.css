@@ -2,6 +2,11 @@
   color-scheme: light;
 }
 
+html,
+body {
+  background-color: #f8f4ee;
+}
+
 main {
   --primary-default: 54, 68, 55;
   --bg-default: 248, 244, 238;
@@ -65,7 +70,7 @@ main {
   --color-fg-muted: rgb(78 92 106);
   --color-fg-subtle: rgb(93 108 123 / 80%);
   --color-fg-on-emphasis: #fefefb;
-  --color-canvas-default: transparent;
+  --color-canvas-default: #f8f4ee;
   --color-canvas-overlay: #fffdf9;
   --color-canvas-inset: #f5efe6;
   --color-canvas-subtle: #ede6da;
