@@ -24,7 +24,7 @@
 
 ## 框架约定
 
-- 默认 Server Component。只有 state、事件或浏览器 API 才加 `"use client"`，并收成叶子组件。Header 的 `index.tsx`、`header-nav.tsx` 和页脚是 Server Component；`app/(home)/layout.tsx` 与 `app/(pages)/layout.tsx` 分别渲染首页和内页页脚。`header-surface.tsx`（滚动状态，以 children 包住服务端导航）、搜索、主题是 Client Component。
+- 默认 Server Component。只有 state、事件或浏览器 API 才加 `"use client"`，并收成叶子组件。Header 的 `index.tsx`、`header-nav.tsx` 和页脚是 Server Component；`app/(home)/layout.tsx` 与 `app/(pages)/layout.tsx` 分别渲染首页和内页页脚。`header-surface.tsx`（滚动状态，以 children 包住服务端导航）、`header-command-palette.tsx`（轻量快捷键与状态）、主题是 Client Component；搜索弹窗（`header-command-dialog.tsx`）与趋势抽屉（`header-analytics-drawer.tsx`）须保持经 `next/dynamic({ ssr: false })` 按需懒加载，不要改回顶层静态 import。
 - `params` / `searchParams` 是 Promise，使用前 `await`。
 - `export const revalidate = 120` 必须是字面量，不能引用常量。
 - 颜色用语义令牌（`bg-background`、`text-muted-foreground`、`border-border`）。不要新写 `bg-zinc-500` 或手写 `dark:` 颜色。已有例外记在 `DESIGN.md`（进度条、Tweet）。
@@ -32,11 +32,11 @@
 
 ## 这个仓库容易改错的地方
 
-**Header 高度只有一个来源。** `--site-header-height` 在 `app/globals.css`：默认 `3.25rem`，`sm`（640px）及以上 `3.5rem`。`header-surface.tsx` 直接用 `h-(--site-header-height)`，改高度只改变量，再确认头像与主题按钮放得下。
+**Header 高度只有一个来源。** `--site-header-height` 定义在 `app/globals.css`（具体值见 `DESIGN.md`）。`header-surface.tsx` 直接用 `h-(--site-header-height)`，改高度只改该变量，再确认头像与主题按钮放得下。
 
 页面上的顶栏占位、锚点、TOC sticky、404 高度只用 `lib/site-header-offset.ts` 的 `SITE_HEADER_OFFSET`。不要写 `scroll-mt-20` 这类魔法数。
 
-**导航必须等距。** 链接组内搜索、导航链接与主题切换共用 `gap-x-3 max-[375px]:gap-x-2.5 sm:gap-x-5`。搜索按钮在「文章」前面，和链接组同一条 gap。文字链接共用 `headerNavLinkClass`，图标按钮共用 `headerIconButtonClass`（`components/header/nav-link-class.ts`），不要加圆形边框。
+**导航必须等距。** 链接组内搜索、导航链接与主题切换共用同一条 gap（具体类名见 `DESIGN.md` §7.4）。搜索按钮在「文章」前面。文字链接共用 `headerNavLinkClass`，图标按钮共用 `headerIconButtonClass`（`components/header/nav-link-class.ts`），不要加圆形边框。
 
 **首页下层。** 视觉细则见 `DESIGN.md` 第 9 节，改代码时必须守住：
 - **双底色交替**：仅用 `bg-background`（Hero、文章）与 `bg-foreground`（近期文章、作品）交替，不加第三种底色；底色写在 `ParticleScroll` 外层容器（`div` / `section`）上。
@@ -45,15 +45,19 @@
 - **作品数据与路由**：条目维护在 `siteConfig.works`，截图随主题切 `image.light` / `image.dark`；仅当 `moreHref` 为 `/products/[slug]` 时生成详情页。
 - **锚点**：顶栏「文章」「作品」链到 `/#articles`、`/#works`，使用 `SITE_HEADER_OFFSET.anchorScrollMargin`。
 
-**Hero 与 Particle Scroll。** Hero 首屏铺满视口（`SITE_HEADER_OFFSET.heroHeight`），底色是 `bg-background`，和近期文章的 `bg-foreground` 分开。粒子在 `components/home/hero-particles.tsx`（three.js），只能经 `next/dynamic` + `ssr: false` 加载，不能让 `three` 进服务端或其它页面的包。粒子颜色运行时读 CSS 变量，不要写死色值。正文沙化在 `components/home/particle-scroll.tsx`（原生 WebGL2，无依赖），它会自己栅格化子树，所以包住的内容只靠背景、边框、文字表达；有圆角时按圆角画，角外不铺沙。图片按框画进沙。描边图标会画进沙。输出画布是内容的兄弟节点，`absolute` 并随文档滚动，每帧挪到视口处（上下各留余量），外层 `overflow-y: clip`。不要改回 `fixed`：合成器滚动快于主线程，快速滚动时沙会落后于 DOM 和遮罩，露出底色。滚动惯性不要拖卡片底色的沙。Hero 粒子菊花在桌面位于文案右侧，花心与文案组中线对齐；手机上居中，落在顶栏和文案之间，不压住文字。区块底色不要写进被遮罩的那一层，否则滚到才看得到。两者改动时都要保留：减少动效时关闭、离开视口暂停、卸载时释放 GPU 资源（particle-scroll 还要清掉 `mask-image`）、无 WebGL 时静默降级。
+**Hero 粒子。** Hero 首屏铺满视口（`SITE_HEADER_OFFSET.heroHeight`），底色 `bg-background`。粒子在 `components/home/hero-particles.tsx`（three.js），只能经 `next/dynamic` + `ssr: false` 加载，不能让 `three` 进服务端或其它页面的包。粒子颜色运行时读 CSS 变量，不要写死色值；指针交互前须校验容器宽高 `> 0` 防除零 `NaN`。桌面位于文案右侧，花心与文案组中线对齐；手机居中落在顶栏和文案之间，不压住文字。
 
-**列表行。** 首页（`components/home/home-recent-posts.tsx`）、分类（`components/topic/topic-page-content.tsx`）、归档（`components/archive/archive-list-expandable.tsx`）的 hover 反色行要一起看。摘要共用 `components/blog/post-list-inline-summary.tsx`。日期格式用 `lib/format-date.ts`，不要在组件里另写。三处行结构不完全相同，不要合成一个万能行组件。
+**Particle Scroll。** 正文沙化在 `components/home/particle-scroll.tsx`（原生 WebGL2，无依赖），它会自己栅格化子树，所以包住的内容只靠背景、边框、文字、图片框和描边图标表达；区块底色必须写在被遮罩外层，否则滚到才看得到。输出画布是内容的兄弟节点，`absolute` 并随文档滚动，每帧挪到视口处（上下留余量），外层 `overflow-y: clip`；不要改回 `fixed`（合成器滚动快于主线程会露出底色）。滚动惯性不要拖卡片底色的沙。重新进入视口或 `visibilitychange` 恢复时须重置 `lastScroll` / `scrollSmooth` / `lag`，避免惯性剧烈拉扯；卸载时须用 `AbortController` 清理未完成图片的 `load` 监听与 `data-particle-wait`。
+
+Hero 与 Particle Scroll 改动时都要保留：减少动效时关闭、离开视口暂停、卸载释放 GPU 资源（`particle-scroll` 还要清 `mask-image`）、无 WebGL 时静默降级。
+
+**列表行。** 首页（`components/home/home-recent-posts.tsx`）、分类（`components/topic/topic-page-content.tsx`）、归档（`components/archive/archive-list-expandable.tsx`）的 hover 反色行要一起看。摘要共用 `components/blog/post-list-inline-summary.tsx`。日期格式只用 `lib/format-date.ts`（已固定按 ISO 前缀 / `Asia/Shanghai` 解析并防 `NaN`，避免在组件里自行格式化导致时区水合不一致）。三处行结构不完全相同，不要合成一个万能行组件。
 
 **文章。** 新文章放 `content/blogs/<slug>.md`。`category` 只能是 `ops`、`ai`、`notes`。标签只用 `lib/blog-tags.ts` 的 `parseKeywords`。`featured` 在 schema 里，界面不读，不要靠它做功能。代码围栏语言用小写。
 
-**密钥与可选服务。** `SUPABASE_SERVICE_ROLE_KEY`、`GITHUB_TOKEN` 只在服务端使用。未配置时返回空数据或 `ok: false`，不能让构建失败，也不能写进客户端。不要读取、打印或提交 `.env`。
+**密钥与可选服务。** `SUPABASE_SERVICE_ROLE_KEY`、`GITHUB_TOKEN` 只在服务端使用。未配置或查询失败时返回空数据/`null` 或 `ok: false`，不能让构建失败，也不要把 DB 故障误缓存为 `0`，更不能写进客户端。`/api/analytics/page-view` 仅放行有效 `blog.slug` 与 `ALLOWED_STATIC_PATHS`（新增需统计的静态页时须同步白名单）；`/api/analytics/site-trends` 使用 `(created_at, id)` 游标分页。不要读取、打印或提交 `.env`。
 
-**第三方主题成对改。** Giscus 改 `public/giscus/site-light.css` 与 `site-dark.css`。不要去掉 `next.config.mjs` 里 `/giscus/*` 的 CORS 头。
+**第三方主题成对改。** Giscus 改 `public/giscus/site-light.css` 与 `site-dark.css`，`html, body` 与 `--color-canvas-default` 须保持与站点 `--background` 一致的实色（避免跨域 iframe 与 `color-scheme` 产生色差）；`components/comments.tsx` 须保留 `<Giscus key={pathname} />` 以在软导航切换博文时刷新评论区。不要去掉 `next.config.mjs` 里 `/giscus/*` 的 CORS 头。
 
 **依赖补丁。** `patches/` 维护了 `@content-collections/core`（容器 0-CPU 兜底）与 `vaul`（非模态防滚动抖动）的 `patch-package` 补丁，由 `postinstall` 自动应用；升级这两个依赖前需核对并同步更新补丁。
 
@@ -69,6 +73,7 @@
 - 不要手改 `.content-collections/`、`.next/`、`node_modules/`。
 - 不要用 `shadcn add --overwrite` 覆盖 `components/ui/`。
 - 不要只改浅色令牌不改 `.dark`，或只改一份 Giscus 主题。
+- 不要将 `agentation` 改为顶层静态 import（`app/layout.tsx` 仅在 `NODE_ENV === "development"` 时动态导入，确保不进入生产包）。
 
 ## 改完怎么验
 

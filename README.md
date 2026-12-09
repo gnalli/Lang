@@ -8,7 +8,7 @@
 
 - **首页体验**：双底色交替布局、Three.js 粒子 Hero（动态按需加载）、WebGL2 滚动沙化特效（`ParticleScroll`）、近期文章、栏目入口与作品展示（`/#works`）
 - **页面路由**：运维（`/ops`）、AI（`/ai`）、随记（`/notes`）、归档（`/archive`）、关于（`/about`）、博文详情（`/blog/[slug]`）与站内作品详情（`/products/[slug]`）
-- **命令面板与快捷键**：基于 Minisearch 的站内搜索（`⌘K` / `Ctrl+K`）、近 14 日全站 PV/UV 趋势抽屉（`⌘.` / `Ctrl+.`）、`D` 键快速切换明暗主题
+- **命令面板与快捷键**：基于 Minisearch 的站内搜索（`⌘K` / `Ctrl+K`）、近 14 日全站 PV/UV 趋势抽屉（`⌘.` / `Ctrl+.`），两者均按需懒加载；`D` 键快速切换明暗主题
 - **博文页**：Fumadocs 风格目录（滚动时渐进展开子标题）、代码块语言栏与复制、图片点击放大、同标签上下篇导航
 - **侧边栏操作**：回到顶部、复制 Markdown 原文、打赏弹层（微信 / 支付宝收款码）
 - **移动端**：目录抽屉 FAB
@@ -98,7 +98,7 @@ npm run analyze  # 构建并打开 bundle 分析报告（@next/bundle-analyzer�
 
 **字体**：正文字体（霞鹜文楷 GB2312 子集）按 `unicode-range` 切分为静态 WOFF2 存放在 `public/fonts/wenkai/`，由 `app/fonts/wenkai/faces.css` 加载并预加载首屏分片。新增大量生僻字需重新分片时，在 `npm run build` 后执行 `python3 scripts/subset-wenkai.py`（需 `fonttools` 与 `brotli`）。
 
-**Giscus 主题**：`public/giscus/site-light.css`、`site-dark.css`，与站点暖色 editorial 风格一致；可在 CSS 中隐藏品牌文案等。
+**Giscus 主题**：`public/giscus/site-light.css`、`site-dark.css`，背景与站点明暗底色实色对齐，软导航切换博文时自动刷新对应讨论。
 
 **导航**：`lib/site-nav.ts` 定义顶栏与页脚链接。
 
@@ -121,7 +121,7 @@ npm run analyze  # 构建并打开 bundle 分析报告（@next/bundle-analyzer�
 
 1. 在 [Supabase](https://supabase.com/) 创建项目，获取 **Project URL** 与 **service_role** 密钥（Settings → API）。
 2. 在 Supabase SQL Editor（或 `supabase db execute` / `psql`）中执行幂等迁移脚本 **`data/supabase_analytics_full_migration.sql`**，创建 `page_views` 表与 PV/UV 汇总视图（脚本末尾附历史回填与清理示例）。
-3. 在 `.env` 配置 `NEXT_PUBLIC_SUPABASE_URL` 与 `SUPABASE_SERVICE_ROLE_KEY`（**切勿**加 `NEXT_PUBLIC_` 前缀），重启后即生效。
+3. 在 `.env` 配置 `NEXT_PUBLIC_SUPABASE_URL` 与 `SUPABASE_SERVICE_ROLE_KEY`（**切勿**加 `NEXT_PUBLIC_` 前缀），重启后即生效。打点接口 `/api/analytics/page-view` 自带路由白名单校验与去重，`/api/analytics/site-trends` 按近 14 日 UTC 聚合返回。
 
 ## 持续集成
 
@@ -147,4 +147,4 @@ npm run build
 - Giscus · react-tweet · Minisearch（命令面板搜索）
 - 可选：Supabase（分析）、Recharts（趋势图）
 
-**开发依赖说明**：`shadcn` CLI 位于 `devDependencies`（仅本地添加/更新组件时使用）；运行时样式通过 `app/globals.css` 中的 `@import "shadcn/tailwind.css"` 引入，生产构建阶段仍会安装 devDependencies。
+**开发依赖说明**：`shadcn` CLI 位于 `devDependencies`（仅本地添加/更新组件时使用，运行时样式通过 `app/globals.css` 中的 `@import "shadcn/tailwind.css"` 引入）；`agentation` 仅在 `NODE_ENV === "development"` 时动态导入，不会打入生产包。

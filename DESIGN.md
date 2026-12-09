@@ -170,7 +170,7 @@ Fallback：`Site Wenkai Fallback`（度量对齐）→ `PingFang SC` → `Hiragi
 
 | 层级 | 尺寸 | 字重 | 场景 |
 |------|------|------|------|
-| 站点 Footer 标题 | `text-3xl` → `sm:4xl` → `md:5xl` | `semibold` | Footer 品牌名 |
+| 站点 Footer 标题 | `text-2xl` → `sm:4xl` → `md:5xl` | `semibold` | Footer 品牌名 |
 | 分类页 H1 | `text-4xl` → `sm:5xl` → `md:6xl` | `font-normal` + `font-serif` | Topic 页 |
 | 博文页 H1（文前） | `text-3xl` → `sm:[2.125rem]` | `bold` | 文章标题区 |
 | 博文 H1（MDX 内） | `1.65rem` → `sm:1.85rem` | `semibold` | prose |
@@ -205,7 +205,7 @@ Fallback：`Site Wenkai Fallback`（度量对齐）→ `PingFang SC` → `Hiragi
 | `formatDateList` | `4/10/2026` | 首页、分类列表日期列 |
 | `formatDotMonthDay` | `04.10` | 归档列表日期列 |
 
-日期列统一：`text-sm tabular-nums`；active 行用 `text-primary-foreground/85`。
+日期列统一：`text-sm tabular-nums`；active 行用 `text-primary-foreground/85`。`lib/format-date.ts` 优先解析 ISO `YYYY-MM-DD` 前缀，非 ISO 日期固定按 `Asia/Shanghai` 时区格式化并做 `NaN` 防护。
 
 ### 3.5 博文正文（Typography）
 
@@ -351,8 +351,10 @@ md:gap-x-12 lg:gap-x-16 xl:gap-x-20
 ```
 
 - 根：`flex min-h-dvh flex-col`（`app/layout.tsx`）；404（`app/not-found.tsx`）不在路由组内，自行输出 `<main>` 与 `<Footer variant="page" />`。
+- `ScrollProgressBar`：监听 `usePathname()` 软导航切换与 `document.documentElement` 的 `ResizeObserver`，动态高度变化时自动重算进度。
+- `Agentation`：仅在 `NODE_ENV === "development"` 时动态 `await import("agentation")`，不打入生产包。
 - `scrollbar-gutter: stable` 防滚动条挤版
-- 搜索索引：鼠标移入搜索按钮或键盘聚焦时预热，触屏打开时加载
+- 搜索弹窗与索引：鼠标移入搜索按钮或键盘聚焦时预热，打开时按需加载
 
 ---
 
@@ -416,7 +418,9 @@ gap-x-3 max-[375px]:gap-x-2.5 sm:gap-x-5
 | `header/index.tsx` | `header-surface.tsx`（滚动状态，children 仍由服务端渲染） |
 | `header-nav.tsx` | `header-search-button.tsx` |
 | | `header-theme-toggle.tsx` |
-| | `header-command-palette.tsx` |
+| | `header-command-palette.tsx`（轻量快捷键与状态外壳） |
+| | `header-command-dialog.tsx`（`next/dynamic` 懒加载搜索弹窗） |
+| | `header-analytics-drawer.tsx`（`next/dynamic` 懒加载趋势抽屉） |
 
 ---
 
@@ -544,7 +548,7 @@ section: relative -mx-4 sm:-mx-6 overflow-hidden
 | 文章 | `#articles` | `bg-background` | 至少一屏高，内容整组垂直居中，超高时自然撑开。左栏引文与右栏目录顶部对齐。栏目名、简介、篇数与箭头组成整行链接；窄屏的简介换到下一行。行完整成形后，悬停或键盘聚焦时箭头向右上微移，减少动效时保持静止。 |
 | 作品 | `#works` | `bg-foreground` | 桌面端至少一屏高（`md:min-h-svh`）。左栏是名字和摘要，贴着顶部，条目之间没有分隔线；悬停整行时名称和摘要一起轻微下压（`translate-y-px scale-[0.98]`），没有下划线。右栏只有产品截图，没有卡片、标题和 more。亮色、暗色各一张（`siteConfig.works[].image.light`、`image.dark`），随主题切换。桌面端图片靠右，宽度约为右列的 78%，画幅 4:3，顶边位于区块高度 28% 处（`md:top-[28%]`），下方留空，右缘仍与文章目录右缘对齐，点图片去 `moreHref`（`/products/[slug]` 或站外链接）。悬停左栏条目或右侧图片区时，右栏按指针做 3D 倾斜。作品区直接显示，无滚动沙化。手机端不撑满一屏：上下排，图片跟在列表下面，与文字同宽、左对齐。`moreHref` 是 `/products/[slug]` 时才生成详情页，站外链接不生成；详情页正文还没做。 |
 
-和上面交替：文章接 Hero 的纸色，作品接近期文章的墨色。区块底色只用这两种。手机端作品标题后直接列项目；Hero 社交链接和页脚链接的触控高度为 44px。窄屏分类列表将日期放在标题上方。非空栏目排在空栏目之前，目录上方标「栏目」，末行无底线。暗色近期文章右栏悬停是 `#252525`。首页页脚跟上方作品块相反：亮色 `#f8f4ee`、暗色 `#252525`。锚点用 `SITE_HEADER_OFFSET.anchorScrollMargin`。
+补充规则：文章目录上方标「栏目」，非空栏目排在空栏目之前，末行无底线；锚点均使用 `SITE_HEADER_OFFSET.anchorScrollMargin`；Hero 社交链接与页脚链接触控高度 44px。
 
 ---
 
@@ -633,6 +637,8 @@ mt-10 grid gap-4 sm:grid-cols-2 sm:gap-6
 箭头：group-hover ±translate-x-0.5，duration-300
 ```
 
+同标签时间线按 `date` 降序排列，同日期以 `slug` 降序作次级排序键，避免同日期文章互指死循环。
+
 ### 11.4 壳层留白
 
 `#blog-post-top`：`pb-4 lg:pb-12`
@@ -660,7 +666,7 @@ useActiveTocId ← article-toc.tsx（读 --site-header-height）
 
 ### 12.3 滚动高亮逻辑
 
-- 遍历 heading 元素，`getBoundingClientRect().top <= scrollOffsetPx` 时更新 active
+- 遍历 heading 元素，`getBoundingClientRect().top <= scrollOffsetPx + 2` 时更新 active；页面滚动触底（`scrollY + innerHeight >= scrollHeight - 2`）时直接高亮最后一个标题
 - `scrollOffsetPx` = `readSiteHeaderHeightPx()`，与 CSS `scroll-margin` 同源
 - 更新节流：`requestAnimationFrame`
 
@@ -681,13 +687,15 @@ block py-1.5 text-sm leading-snug
 text-muted-foreground hover:text-foreground
 data-[active=true]:text-primary
 transition-colors duration-200
-max-h scroll: max-h-[min(40rem,calc(100dvh-7rem))] overflow-y-auto
+max-h scroll（仅桌面侧栏 scrollable={true}）: max-h-[min(40rem,calc(100dvh-12rem))] overflow-y-auto
 ```
 
-滚动条：`.toc-scroll` 隐藏原生 scrollbar。
+滚动条：`.toc-scroll` 隐藏原生 scrollbar；移动端抽屉传入 `scrollable={false}`，由外层容器滚动。
 
 ### 12.6 活动指示器（SVG）
 
+- 轨道与高亮：测量 `track` 后统一由 `<TocActiveIndicator>` 绘制平滑贝塞尔 SVG 轨道 + 遮罩高亮线 + 圆点；仅首帧 `!track` 时以静态 `-z-1` 竖线/折线降级，避免重影
+- 高亮区间（`getActiveTocRange`）：激活一级标题（`depth === minDepth`）时仅高亮自身；激活子标题时高亮从所属一级下方首项至当前项
 - 路径描边：`stroke: var(--primary)`，`strokeWidth: 1`
 - 圆点：`size-1.5 bg-primary`
 - 动画：`duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`；`motion-reduce` 关闭
@@ -708,8 +716,8 @@ max-h scroll: max-h-[min(40rem,calc(100dvh-7rem))] overflow-y-auto
 | 按钮 | 图标 | 说明 |
 |------|------|------|
 | 回到顶部 | `ArrowUp size-3.5` | 滚至 `#blog-post-top` |
-| 复制 | `CopyIcon` / `CheckIcon` | 拉取 `/api/blog/[slug]/raw` |
-| 打赏 | `Gift size-3.5` | hover 显示双列 QR，`w-[min(21rem,calc(100vw-2rem))]` |
+| 复制 | `CopyIcon` / `CheckIcon` | 拉取 `/api/blog/[slug]/raw`（优先 `ClipboardItem` 传 Promise 兼容 Safari，失败降级 `writeText`） |
+| 打赏 | `Gift size-3.5` | 悬停 / 点击显示双列 QR，自动上下翻转（详见 §21） |
 
 按钮：`Button variant=ghost size=icon-sm`；标签 `text-[0.625rem]` hover 显示。
 
@@ -844,13 +852,14 @@ Focus：`focus-visible:ring-2 focus-visible:ring-ring/30`。
 
 ### 16.2 命令面板
 
+- 架构拆分：`header-command-palette.tsx` 仅保留轻量 `HeaderSearchProvider`（快捷键监听与状态），弹窗本体拆至 `header-command-dialog.tsx` 经 `next/dynamic({ ssr: false })` 按需懒加载。
 - 含汉字的查询优先展示标题包含完整查询词的文章，再按全文相关性补足，最多八条。
-- 唤起：`Ctrl+K` / `⌘K`；或顶栏搜索按钮。使用非模态（`modal={false}`）避免锁定 `body` 滚动导致页面宽度抖动。
+- 唤起：`Ctrl+K` / `⌘K`（过滤 `repeat` / `altKey` / `shiftKey` / `defaultPrevented`）；或顶栏搜索按钮。使用非模态（`modal={false}`）避免锁定 `body` 滚动导致页面宽度抖动；IME 组合态按 Enter 不误触选中。
 - 对话框：`sm:max-w-md`（紧凑尺寸），输入栏高 `h-11`
 - 占位符：`搜索文章或命令…`
 - 快捷操作：内置「全站访问趋势（PV / UV）」，亦可直接按 `⌘.` / `Ctrl+.` 唤起底部趋势抽屉（`header-analytics-drawer.tsx`，动态 import 无 SSR）
 - 结果上限 8 条；`title` boost ×3，`keywords` boost ×2
-- 索引预取：首次表达搜索意图时加载，与并发打开共用请求；失败可在面板重试
+- 索引预取：首次表达搜索意图时预加载弹窗模块与搜索索引，与并发打开共用请求；失败可在面板重试
 
 ### 16.3 访问趋势抽屉
 
@@ -858,7 +867,7 @@ Focus：`focus-visible:ring-2 focus-visible:ring-ring/30`。
 
 - **唤起**：命令面板「全站访问趋势（PV / UV）」或快捷键 `⌘.` / `Ctrl+.`。
 - **双吸附点（Vaul）**：默认紧凑档 `peek`（约 `31rem`），向上拖展至 `expanded`（`window.innerHeight - --site-header-height`）。面板为 `rounded-t-3xl border border-border bg-popover shadow-lg`，底部适配 `safe-area-inset-bottom`。
-- **图表与降级**：Recharts 双折线展示近 14 日趋势（PV：`var(--foreground)`，UV：`var(--muted-foreground)`）；拉取 `/api/analytics/site-trends`，未配置 Supabase 或请求失败时在圆角 `bg-muted` 面板内居中提示，不报错。
+- **图表与降级**：Recharts 双折线展示近 14 日趋势（PV：`var(--foreground)`，UV：`var(--muted-foreground)`）；拉取 `/api/analytics/site-trends` 并校验 `res.ok` 与载荷结构（`ok` / `series`），未配置 Supabase 或请求异常时在圆角 `bg-muted` 面板内居中提示，不报错。
 
 ### 16.4 Tooltip
 
@@ -900,7 +909,7 @@ Focus：`focus-visible:ring-2 focus-visible:ring-ring/30`。
 - 实现：`next-themes`，`attribute="class"`，`defaultTheme="system"`
 - **`disableTransitionOnChange`**：切主题时禁止过渡，防闪烁
 - 暗色触发：`html.dark`（`@custom-variant dark (&:is(.dark *))`）
-- 快捷键：非输入态且无弹层打开时按 `D` 切换明暗模式（`components/theme-provider.tsx`）
+- 快捷键：非输入态、无弹层打开且无修饰键 / 非 `repeat` / 非 IME 组合态时按 `D` 切换明暗模式（`components/theme-provider.tsx`）
 - Shiki / Giscus / Tweet 均依赖 `html.dark` 或独立 CSS 变量，新增嵌入时需双主题验证
 
 ---
@@ -925,7 +934,7 @@ Focus：`focus-visible:ring-2 focus-visible:ring-ring/30`。
 文件：`components/comments.tsx`，挂载于博文页上下篇导航之后（`#comments`，`mt-12`，未挂载占位 `min-h-48`）。
 
 - **数据源**：GitHub Discussions（`gnalli/Lang`、`General`、`mapping="pathname"`、`strict="1"`、`inputPosition="top"`、`loading="lazy"`）。
-- **主题同步**：通过 `{origin}/giscus/site-light.css` 与 `site-dark.css` 对齐 §2 令牌，切换明暗模式时更新同一个 widget 的 `theme`，保留阅读位置与输入。
+- **主题与导航同步**：通过 `{origin}/giscus/site-light.css` 与 `site-dark.css` 对齐 §2 令牌，`html, body` 与 `--color-canvas-default` 均使用与站点 `--background` 一致的实色（`#f8f4ee` / `#252525`）以消除跨域 iframe 底色差；同篇文章切换明暗模式时更新同一个 widget 的 `theme`，保留阅读位置与输入；`<Giscus key={pathname} />` 在客户端软导航切换博文时重挂加载新讨论。
 - **自定义裁剪（两主题共有）**：隐藏 `.gsc-reactions-count` 与 `.gsc-left-header > em`，关闭 `.gsc-homepage-bg` 动画。
 - **CORS**：`next.config.mjs` 为 `/giscus/:path*` 配置 `Access-Control-Allow-Origin: *`，勿移除。
 
@@ -935,7 +944,7 @@ Focus：`focus-visible:ring-2 focus-visible:ring-ring/30`。
 
 文件：`components/blog/article-toc-sidebar-actions.tsx`（`TocDonateButton`），配置在 `lib/config.ts` 的 `siteConfig.donate`；仅桌面端（`lg+`）侧栏 TOC 下方显示，移动端抽屉不含。
 
-- **交互与定位**：悬停（`group-hover/donate`）展开，位于按钮上方并略左偏（`bottom-full left-1/2 z-50 -translate-x-[calc(50%+1.5rem)] pt-2`），宽 `min(21rem, calc(100vw - 2rem))`，侧栏需保持 `overflow-visible` 避免裁剪。
+- **交互与定位**：支持悬停（`group-hover/donate`）与点击按钮切换（`open` + `aria-expanded`），不使用 `group-focus-within`；打开后支持 `Esc`、再次点击按钮或点击外部关闭（关闭时主动 `blur()`）。水平右对齐（`right-0`），宽 `min(21rem, calc(100vw - 2rem))`；垂直方向按 `rect.top < 320` 自动切换向上（`bottom-full pb-2`）或向下（`top-full pt-2`）展开，防止短目录时被顶栏遮挡；侧栏保持 `overflow-visible` 避免裁剪。
 - **二维码槽**：双列 `aspect-square`，图片框使用 `bg-background` + `border-border/60` + `object-contain p-1`；未配置图片路径时回退虚线占位框。
 
 ---
