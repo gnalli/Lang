@@ -1,22 +1,26 @@
 {
-  "version": 2,
   "skills": {
-    "agentation": {
-      "source": "benjitaylor/agentation",
-      "sourceType": "github",
-      "computedHash": "d1879568e2898e9586cc9cc1c02ba972d6f45e9fd4837ef1101fc04714a9dca6"
-    },
-    "impeccable": {
-      "source": "pbakaus/impeccable",
-      "commit": "b49177d32788f2dc585c42831d845dacf1ebed2c",
-      "sourceType": "github",
-      "skillPath": ".agents/skills/impeccable/SKILL.md",
-      "computedHash": "08bd5bf141cb507f46bd8347890cd985865606f15adf88295ed3a73bc9ad5d96"
-    },
     "shadcn": {
+      "commit": "c666d3cf934de461faf5ebfb24717cf06ab3bbd5",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
+      "skillPath": "skills/shadcn/SKILL.md",
       "source": "shadcn/ui",
-      "sourceType": "github",
-      "computedHash": "d9896e875cbe333ff4eb9e38f930a00898bc01033b423ba565cbca732454eeb7"
+      "sourceType": "github"
+    },
+    "ui-sdk": {
+      "commit": "123792385d262fed6243714fc47d47025ed40097",
+      "computedHash": "5538091cb01d665527d95b848318c7653bce8dcbda85875660f8fe1286ca4c27",
+      "skillPath": "packages/core/skills/ui-sdk/SKILL.md",
+      "source": "vercel-labs/ui",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

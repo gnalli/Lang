@@ -1,4 +1,4 @@
-import type { Options } from "minisearch"
+import type { AsPlainObject, Options } from "minisearch"
 
 /** 命令面板 MiniSearch 文档结构 */
 export type SearchIndexDoc = {
@@ -51,5 +51,5 @@ export const MINI_SEARCH_INDEX_OPTIONS: Options<SearchIndexDoc> = {
 }
 
 export type SearchIndexPayload = {
-    index: object
+    index: AsPlainObject
 }

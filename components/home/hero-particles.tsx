@@ -210,7 +210,6 @@ export function HeroParticles({ reduceMotion }: { reduceMotion: boolean }) {
         uniforms.uColorB.value.copy(readCssColor(getComputedStyle(container).color, probe))
       }
       uniforms.uOpacity.value = dark ? 0.9 : 0.6
-      material.needsUpdate = true
     }
 
     let points: THREE.Points | null = null
@@ -219,6 +218,8 @@ export function HeroParticles({ reduceMotion }: { reduceMotion: boolean }) {
     const text = hero?.querySelector<HTMLElement>("[data-hero-text]")
     let visible = false
     let frame = 0
+    let heroHeight = 1
+    let heroDocTop = 0
 
     const raycaster = new THREE.Raycaster()
     const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
@@ -254,6 +255,8 @@ export function HeroParticles({ reduceMotion }: { reduceMotion: boolean }) {
       }
 
       const origin = container.getBoundingClientRect()
+      heroHeight = h
+      heroDocTop = origin.top + window.scrollY
       const box = content.getBoundingClientRect()
       const style = getComputedStyle(content)
       const copy = text.getBoundingClientRect()
@@ -277,8 +280,8 @@ export function HeroParticles({ reduceMotion }: { reduceMotion: boolean }) {
     }
 
     const readScroll = () => {
-      const rect = container.getBoundingClientRect()
-      return Math.min(1, Math.max(0, -rect.top / Math.max(rect.height, 1)))
+      const top = heroDocTop - window.scrollY
+      return Math.min(1, Math.max(0, -top / Math.max(heroHeight, 1)))
     }
 
     let elapsed = 0

@@ -1,185 +1,134 @@
 "use client"
 
 import * as React from "react"
-import { createPortal } from "react-dom"
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@ui-sdk/react/dialog"
 import { getProxiedImageSrcForBrowser } from "@/lib/proxied-image-src"
 import { cn } from "@/lib/utils"
 
 function normalizeImgSrc(src: React.ComponentPropsWithoutRef<"img">["src"]): string {
-    if (typeof src === "string") return src.trim()
-    if (src == null) return ""
-    return String(src)
+  if (typeof src === "string") return src.trim()
+  if (src == null) return ""
+  return String(src)
 }
 
-/** MDX `img`：Portal 预览；打开时锁定背后滚动；滚轮 / 滑动结束预览（不滚后面页面） */
+/** MDX `img`：基于 ui-sdk Dialog 原生 Top Layer 预览；滚轮 / 滑动结束预览（不滚后面页面） */
 export function ArticleZoomableImage(
-    props: React.ComponentPropsWithoutRef<"img">,
+  props: React.ComponentPropsWithoutRef<"img">,
 ) {
-    const { className, src, alt, title, id, style, width, height, ...rest } = props
-    const [open, setOpen] = React.useState(false)
-    const [mounted, setMounted] = React.useState(false)
-    const overlayRef = React.useRef<HTMLDivElement>(null)
-    const triggerRef = React.useRef<HTMLSpanElement>(null)
-    const closeButtonRef = React.useRef<HTMLButtonElement>(null)
-    const wasOpenRef = React.useRef(false)
+  const { className, src, alt, title, id, style, width, height, ...rest } = props
+  const [open, setOpen] = React.useState(false)
+  const contentRef = React.useRef<HTMLDivElement>(null)
 
-    React.useEffect(() => {
-        setMounted(true)
-    }, [])
+  React.useEffect(() => {
+    if (!open) return
+    const el = contentRef.current
+    if (!el) return
 
-    React.useEffect(() => {
-        if (open) {
-            wasOpenRef.current = true
-            closeButtonRef.current?.focus({ preventScroll: true })
-        } else if (wasOpenRef.current) {
-            wasOpenRef.current = false
-            triggerRef.current?.focus({ preventScroll: true })
-        }
-    }, [open])
+    const dismiss = () => setOpen(false)
 
-    React.useEffect(() => {
-        if (!open) return
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") setOpen(false)
-        }
-        window.addEventListener("keydown", onKey)
-        return () => window.removeEventListener("keydown", onKey)
-    }, [open])
-
-    React.useEffect(() => {
-        if (!open) return
-        const body = document.body
-        const prevOverflow = body.style.overflow
-        body.style.overflow = "hidden"
-
-        return () => {
-            body.style.overflow = prevOverflow
-        }
-    }, [open])
-
-    React.useEffect(() => {
-        if (!open) return
-        const el = overlayRef.current
-        if (!el) return
-
-        const dismiss = () => setOpen(false)
-
-        const onWheel = (e: WheelEvent) => {
-            e.preventDefault()
-            dismiss()
-        }
-
-        let touchStartY = 0
-        const onTouchStart = (e: TouchEvent) => {
-            touchStartY = e.touches[0]?.clientY ?? 0
-        }
-        const onTouchMove = (e: TouchEvent) => {
-            const y = e.touches[0]?.clientY
-            if (y === undefined) return
-            if (Math.abs(y - touchStartY) > 20) {
-                if (e.cancelable) e.preventDefault()
-                dismiss()
-            }
-        }
-
-        el.addEventListener("wheel", onWheel, { passive: false })
-        el.addEventListener("touchstart", onTouchStart, {
-            passive: true,
-            capture: true,
-        })
-        el.addEventListener("touchmove", onTouchMove, {
-            passive: false,
-            capture: true,
-        })
-
-        return () => {
-            el.removeEventListener("wheel", onWheel)
-            el.removeEventListener("touchstart", onTouchStart, true)
-            el.removeEventListener("touchmove", onTouchMove, true)
-        }
-    }, [open])
-
-    const srcStr = normalizeImgSrc(src)
-    if (!srcStr) {
-        return null
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      dismiss()
     }
 
-    /** 同源代理，避免浏览器对 CDN 直链的 403/CORS 与 curl 不一致 */
-    const displaySrc = getProxiedImageSrcForBrowser(srcStr)
+    let touchStartY = 0
+    const onTouchStart = (e: TouchEvent) => {
+      touchStartY = e.touches[0]?.clientY ?? 0
+    }
+    const onTouchMove = (e: TouchEvent) => {
+      const y = e.touches[0]?.clientY
+      if (y === undefined) return
+      if (Math.abs(y - touchStartY) > 20) {
+        if (e.cancelable) e.preventDefault()
+        dismiss()
+      }
+    }
 
-    const label = alt?.trim() ? `查看大图：${alt}` : "查看大图"
+    el.addEventListener("wheel", onWheel, { passive: false })
+    el.addEventListener("touchstart", onTouchStart, {
+      passive: true,
+      capture: true,
+    })
+    el.addEventListener("touchmove", onTouchMove, {
+      passive: false,
+      capture: true,
+    })
 
-    const layer =
-        mounted && open ? (
-            <div
-                ref={overlayRef}
-                role="dialog"
-                aria-modal="true"
-                aria-label={label}
-                className="fixed inset-0 z-100 flex flex-col items-center justify-center overflow-hidden bg-black/80 p-3 backdrop-blur-[1px] overscroll-none touch-none"
-                onClick={() => setOpen(false)}
-            >
-                <button
-                    ref={closeButtonRef}
-                    type="button"
-                    aria-label="点击关闭大图"
-                    className="max-h-[min(85dvh,100%)] max-w-full shrink-0 cursor-zoom-out border-0 bg-transparent p-0 touch-auto focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-                    onClick={(e) => {
-                        e.stopPropagation()
-                        setOpen(false)
-                    }}
-                >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                        {...rest}
-                        src={displaySrc}
-                        alt={alt ?? ""}
-                        className="max-h-[min(85dvh,100%)] w-auto max-w-full rounded-md object-contain pointer-events-none"
-                        decoding="async"
-                        fetchPriority="high"
-                        loading="eager"
-                    />
-                </button>
-            </div>
-        ) : null
+    return () => {
+      el.removeEventListener("wheel", onWheel)
+      el.removeEventListener("touchstart", onTouchStart, true)
+      el.removeEventListener("touchmove", onTouchMove, true)
+    }
+  }, [open])
 
-    return (
-        <>
-            <span
-                ref={triggerRef}
-                role="button"
-                tabIndex={0}
-                aria-label={label}
-                aria-haspopup="dialog"
-                aria-expanded={open}
-                className="inline-block max-w-full align-middle focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                onClick={() => setOpen(true)}
-                onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault()
-                        setOpen(true)
-                    }
-                }}
-            >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                    {...rest}
-                    id={id}
-                    style={style}
-                    width={width}
-                    height={height}
-                    src={displaySrc}
-                    alt={alt ?? ""}
-                    title={title}
-                    className={cn(
-                        "cursor-zoom-in transition-opacity hover:opacity-95",
-                        className,
-                    )}
-                    loading="lazy"
-                    decoding="async"
-                />
-            </span>
-            {layer ? createPortal(layer, document.body) : null}
-        </>
-    )
+  const srcStr = normalizeImgSrc(src)
+  if (!srcStr) {
+    return null
+  }
+
+  /** 同源代理，避免浏览器对 CDN 直链的 403/CORS 与 curl 不一致 */
+  const displaySrc = getProxiedImageSrcForBrowser(srcStr)
+  const label = alt?.trim() ? `查看大图：${alt}` : "查看大图"
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      container={typeof document !== "undefined" ? document.body : undefined}
+    >
+      <DialogTrigger
+        aria-label={label}
+        className="inline-block max-w-full border-0 bg-transparent p-0 align-middle focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          {...rest}
+          id={id}
+          style={style}
+          width={width}
+          height={height}
+          src={displaySrc}
+          alt={alt ?? ""}
+          title={title}
+          className={cn(
+            "cursor-zoom-in transition-opacity hover:opacity-95",
+            className,
+          )}
+          loading="lazy"
+          decoding="async"
+        />
+      </DialogTrigger>
+      <DialogBackdrop className="fixed inset-0 bg-black/80 backdrop-blur-[1px]" />
+      <DialogContent
+        ref={contentRef}
+        className="fixed inset-0 flex h-dvh w-dvw flex-col items-center justify-center overflow-hidden bg-transparent p-3 outline-none overscroll-none touch-none"
+        onClick={() => setOpen(false)}
+      >
+        <DialogTitle className="sr-only">{label}</DialogTitle>
+        <DialogClose
+          aria-label="点击关闭大图"
+          className="max-h-[min(85dvh,100%)] max-w-full shrink-0 cursor-zoom-out border-0 bg-transparent p-0 touch-auto focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            {...rest}
+            src={displaySrc}
+            alt={alt ?? ""}
+            className="pointer-events-none max-h-[min(85dvh,100%)] w-auto max-w-full rounded-md object-contain"
+            decoding="async"
+            fetchPriority="high"
+            loading="eager"
+          />
+        </DialogClose>
+      </DialogContent>
+    </Dialog>
+  )
 }

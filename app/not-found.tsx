@@ -74,19 +74,19 @@ export default function NotFound() {
             )}
           >
             <Button
-              asChild
+              render={<Link href="/" />}
               size="default"
               className="min-h-11 w-full touch-manipulation sm:min-h-9 sm:w-auto"
             >
-              <Link href="/">返回首页</Link>
+              返回首页
             </Button>
             <Button
-              asChild
+              render={<Link href="/archive" />}
               variant="outline"
               size="default"
               className="min-h-11 w-full touch-manipulation sm:min-h-9 sm:w-auto"
             >
-              <Link href="/archive">归档文章</Link>
+              归档文章
             </Button>
           </div>
         </div>

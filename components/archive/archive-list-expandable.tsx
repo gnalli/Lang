@@ -38,13 +38,14 @@ function groupByYear(posts: ArchivePostItem[]) {
 function ArchivePostRow({
   post,
   active,
+  reduceMotion,
   onActivate,
 }: {
   post: ArchivePostItem
   active: boolean
+  reduceMotion: boolean | null
   onActivate: () => void
 }) {
-  const reduceMotion = useReducedMotion()
 
   return (
     <li className="border-b border-foreground/15 last:border-b-0">
@@ -100,9 +101,7 @@ export function ArchiveListExpandable({ posts }: { posts: ArchivePostItem[] }) {
   )
   const [activeSlug, setActiveSlug] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    setVisibleCount(Math.min(PAGE_SIZE, posts.length))
-  }, [posts.length])
+  const effectiveVisibleCount = Math.min(visibleCount, posts.length)
 
   const totalCountByYear = React.useMemo(() => {
     const counts = new Map<string, number>()
@@ -112,9 +111,9 @@ export function ArchiveListExpandable({ posts }: { posts: ArchivePostItem[] }) {
     return counts
   }, [posts])
 
-  const visiblePosts = posts.slice(0, visibleCount)
+  const visiblePosts = posts.slice(0, effectiveVisibleCount)
   const groups = groupByYear(visiblePosts)
-  const hasMore = visibleCount < posts.length
+  const hasMore = effectiveVisibleCount < posts.length
 
   const loadMore = () => {
     setVisibleCount((c) => Math.min(c + PAGE_SIZE, posts.length))
@@ -167,6 +166,7 @@ export function ArchiveListExpandable({ posts }: { posts: ArchivePostItem[] }) {
                 key={blog.slug}
                 post={blog}
                 active={activeSlug === blog.slug}
+                reduceMotion={reduceMotion}
                 onActivate={() => setActiveSlug(blog.slug)}
               />
             ))}

@@ -9,7 +9,6 @@ export type HomeSectionCard = {
   label: string
   lead: string
   count: number
-  latestTitle: string | null
 }
 
 export function HomeShelf({ sections }: { sections: HomeSectionCard[] }) {

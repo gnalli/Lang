@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { tagCountsFromBlogs, type TagCount } from "@/lib/blog-tags"
 import { siteConfig } from "@/lib/config"
 
@@ -105,4 +106,22 @@ export function buildTopicPageData(blogs: readonly BlogLike[], category: BlogCat
   const tags = sortSectionTags(tagCountsFromBlogs(filtered), section.primaryTag)
 
   return { section, posts, tags }
+}
+
+export function buildTopicMetadata(category: BlogCategory): Metadata {
+  const section = BLOG_SECTIONS[category]
+  return {
+    title: section.title,
+    description: section.description,
+    alternates: { canonical: section.href },
+    openGraph: {
+      title: section.title,
+      description: section.description,
+      type: "website",
+      url: section.href,
+      locale: siteConfig.seo.openGraph.locale,
+      siteName: siteConfig.seo.openGraph.siteName,
+      images: siteConfig.seo.openGraph.images,
+    },
+  }
 }

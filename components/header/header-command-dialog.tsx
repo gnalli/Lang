@@ -2,7 +2,17 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { LineChart } from "lucide-react"
+import { useTheme } from "next-themes"
+import {
+    CheckIcon,
+    ChevronRightIcon,
+    CompassIcon,
+    LineChart,
+    MonitorIcon,
+    MoonIcon,
+    SunIcon,
+    SunMoonIcon,
+} from "lucide-react"
 import {
     Command,
     CommandDialog,
@@ -11,23 +21,47 @@ import {
     CommandInput,
     CommandItem,
     CommandList,
+    CommandPage,
     CommandShortcut,
 } from "@/components/ui/command"
+import { toast } from "@/components/ui/toast"
+import { BLOG_SECTIONS } from "@/lib/blog-sections"
 import {
     MINI_SEARCH_INDEX_OPTIONS,
     type SearchIndexDoc,
     type SearchIndexPayload,
 } from "@/lib/search-index"
+import { SITE_FOOTER_SITEMAP } from "@/lib/site-nav"
 
-const ANALYTICS_KEYWORDS = ["访问趋势", "趋势", "统计", "pv", "uv", "analytics"]
+const ANALYTICS_KEYWORDS = ["访问趋势", "趋势", "统计", "pv", "uv", "analytics"] as const
+const THEME_KEYWORDS = ["切换主题", "主题", "深色", "浅色", "暗黑", "theme", "dark", "light"] as const
+const SECTIONS_KEYWORDS = ["直达栏目", "栏目", "导航", "归档", "运维", "随记", "sections", "ops", "ai", "notes"] as const
 
-function matchesAnalyticsCommand(query: string): boolean {
+function matchesKeywords(query: string, keywords: readonly string[]): boolean {
     const trimmed = query.trim().toLowerCase()
     if (!trimmed) return true
-    return ANALYTICS_KEYWORDS.some(
+    return keywords.some(
         (keyword) => keyword.includes(trimmed) || trimmed.includes(keyword),
     )
 }
+
+const THEME_OPTIONS = [
+    { value: "light", label: "浅色模式", keywords: ["light", "浅色", "白天"], icon: SunIcon },
+    { value: "dark", label: "深色模式", keywords: ["dark", "深色", "夜间"], icon: MoonIcon },
+    { value: "system", label: "跟随系统", keywords: ["system", "auto", "系统"], icon: MonitorIcon },
+] as const
+
+const SECTION_DESTINATIONS = [
+    { href: "/", label: "首页", keywords: ["home", "首页"] },
+    { href: BLOG_SECTIONS.ai.href, label: BLOG_SECTIONS.ai.title, keywords: ["ai", "agent", "教程"] },
+    { href: BLOG_SECTIONS.ops.href, label: BLOG_SECTIONS.ops.title, keywords: ["ops", "运维", "云原生"] },
+    { href: BLOG_SECTIONS.notes.href, label: BLOG_SECTIONS.notes.title, keywords: ["notes", "随记"] },
+    ...SITE_FOOTER_SITEMAP.filter((item) => item.href !== "/").map((item) => ({
+        href: item.href,
+        label: item.label,
+        keywords: [item.label, item.href],
+    })),
+]
 
 const SEARCH_INDEX_URL = "/api/search-index"
 
@@ -40,8 +74,8 @@ async function fetchSearchEngine() {
         throw new Error("search index fetch failed")
     }
     const payload = (await response.json()) as SearchIndexPayload
-    const index = MiniSearch.loadJSON<SearchIndexDoc>(
-        JSON.stringify(payload.index),
+    const index = MiniSearch.loadJS<SearchIndexDoc>(
+        payload.index,
         MINI_SEARCH_INDEX_OPTIONS,
     )
     return { index, wildcard: MiniSearch.wildcard } as const
@@ -73,11 +107,16 @@ export function HeaderCommandDialog({
     returnFocusRef,
 }: Props) {
     const [query, setQuery] = React.useState("")
+    const [pages, setPages] = React.useState<string[]>([])
     const [engine, setEngine] = React.useState<Awaited<ReturnType<typeof fetchSearchEngine>> | null>(
         null,
     )
     const [status, setStatus] = React.useState<"idle" | "loading" | "ready" | "error">("idle")
     const router = useRouter()
+    const { theme, setTheme } = useTheme()
+
+    const currentPage = pages[pages.length - 1]
+    const isRoot = pages.length === 0
 
     const ensureSearchEngine = React.useCallback(() => {
         if (engine) return
@@ -93,12 +132,30 @@ export function HeaderCommandDialog({
     }, [engine])
 
     React.useEffect(() => {
-        if (open) ensureSearchEngine()
-    }, [open, ensureSearchEngine])
+        if (!open || engine) return
+        let cancelled = false
+        void Promise.resolve()
+            .then(() => {
+                if (!cancelled) setStatus("loading")
+                return preloadSearchEngine()
+            })
+            .then((result) => {
+                if (!cancelled) {
+                    setEngine(result)
+                    setStatus("ready")
+                }
+            })
+            .catch(() => {
+                if (!cancelled) setStatus("error")
+            })
+        return () => {
+            cancelled = true
+        }
+    }, [open, engine])
 
     const searchedBlogs = React.useMemo(() => {
         const trimmed = query.trim()
-        if (!trimmed || !engine) return []
+        if (!isRoot || !trimmed || !engine) return []
         const ranked = engine.index.search(trimmed, { boost: { title: 3, keywords: 2 } })
         if (!/\p{Script=Han}/u.test(trimmed)) return ranked.slice(0, 8)
 
@@ -113,15 +170,29 @@ export function HeaderCommandDialog({
             if (!bySlug.has(blog.slug)) bySlug.set(blog.slug, blog)
         }
         return Array.from(bySlug.values()).slice(0, 8)
-    }, [engine, query])
+    }, [engine, isRoot, query])
 
     const showResults = query.trim().length > 0
-    const showAnalyticsAction = matchesAnalyticsCommand(query)
+    const showAnalyticsAction = matchesKeywords(query, ANALYTICS_KEYWORDS)
+    const showThemeAction = matchesKeywords(query, THEME_KEYWORDS)
+    const showSectionsAction = matchesKeywords(query, SECTIONS_KEYWORDS)
+    const hasRootActions = showAnalyticsAction || showThemeAction || showSectionsAction
+
+    const placeholder =
+        currentPage === "theme"
+            ? "选择主题…（Backspace 返回）"
+            : currentPage === "sections"
+              ? "选择页面或栏目…（Backspace 返回）"
+              : "搜索文章或命令…"
 
     return (
         <CommandDialog
-            onCloseAutoFocus={(event) => {
-                event.preventDefault()
+            container={typeof document !== "undefined" ? document.body : undefined}
+            finalFocus="none"
+            onOpenChangeComplete={(nextOpen) => {
+                if (nextOpen) return
+                setPages([])
+                setQuery("")
                 if (returnFocusRef.current?.isConnected) {
                     returnFocusRef.current.focus({ preventScroll: true })
                 }
@@ -135,7 +206,11 @@ export function HeaderCommandDialog({
             className="max-sm:top-[max(1rem,env(safe-area-inset-top))] sm:max-w-md!"
         >
             <Command
-                shouldFilter={false}
+                filter={isRoot ? false : "fuzzy"}
+                pages={pages}
+                onPagesChange={setPages}
+                query={query}
+                onQueryChange={setQuery}
                 onKeyDownCapture={(event) => {
                     if (
                         event.key === "Enter" &&
@@ -145,76 +220,137 @@ export function HeaderCommandDialog({
                     }
                 }}
             >
-                <CommandInput
-                    value={query}
-                    onValueChange={setQuery}
-                    className="pr-8"
-                    placeholder="搜索文章或命令…"
-                />
-                <CommandList className="max-sm:max-h-[min(18rem,45dvh)] overscroll-contain">
-                    {status === "loading" && showResults ? (
-                        <p role="status" className="py-6 text-center text-sm text-muted-foreground">
-                            正在加载搜索索引…
-                        </p>
-                    ) : status === "error" && showResults ? (
-                        <div className="flex items-center justify-center gap-3 py-3 text-sm">
-                            <span role="status">搜索索引加载失败</span>
-                            <button
-                                type="button"
-                                className="min-h-11 underline"
-                                onClick={ensureSearchEngine}
-                            >
-                                重试
-                            </button>
-                        </div>
-                    ) : (
-                        <>
-                            {showResults ? <CommandEmpty>未找到匹配项</CommandEmpty> : null}
-                            {showResults && searchedBlogs.length > 0 ? (
-                                <CommandGroup heading="博文搜索">
-                                    {searchedBlogs.map((blog) => (
+                <CommandInput className="pr-8" placeholder={placeholder} />
+                {isRoot && status === "loading" && showResults ? (
+                    <p role="status" className="py-6 text-center text-sm text-muted-foreground">
+                        正在加载搜索索引…
+                    </p>
+                ) : isRoot && status === "error" && showResults ? (
+                    <div className="flex items-center justify-center gap-3 py-3 text-sm">
+                        <span role="status">搜索索引加载失败</span>
+                        <button
+                            type="button"
+                            className="min-h-11 underline"
+                            onClick={ensureSearchEngine}
+                        >
+                            重试
+                        </button>
+                    </div>
+                ) : (
+                    <>
+                        {!isRoot || showResults ? <CommandEmpty>未找到匹配项</CommandEmpty> : null}
+                        <CommandList className="max-sm:max-h-[min(18rem,45dvh)] overscroll-contain">
+                            <CommandPage>
+                                {showResults && searchedBlogs.length > 0 ? (
+                                    <CommandGroup heading="博文搜索">
+                                        {searchedBlogs.map((blog) => (
+                                            <CommandItem
+                                                key={blog.id}
+                                                value={blog.slug}
+                                                onSelect={() => {
+                                                    returnFocusRef.current = null
+                                                    onOpenChange(false)
+                                                    router.push(
+                                                        `/blog/${encodeURIComponent(blog.slug)}`,
+                                                    )
+                                                }}
+                                            >
+                                                <div className="flex min-w-0 flex-col gap-0.5">
+                                                    <span className="truncate">{blog.title}</span>
+                                                    {blog.summary ? (
+                                                        <span className="line-clamp-1 text-xs text-muted-foreground">
+                                                            {blog.summary}
+                                                        </span>
+                                                    ) : null}
+                                                </div>
+                                            </CommandItem>
+                                        ))}
+                                    </CommandGroup>
+                                ) : null}
+                                {hasRootActions ? (
+                                    <CommandGroup heading="快捷操作">
+                                        {showAnalyticsAction ? (
+                                            <CommandItem
+                                                value="analytics"
+                                                onSelect={() => {
+                                                    setQuery("")
+                                                    onOpenAnalytics()
+                                                }}
+                                            >
+                                                <LineChart aria-hidden />
+                                                <span>全站访问趋势（PV / UV）</span>
+                                                <CommandShortcut>⌘.</CommandShortcut>
+                                            </CommandItem>
+                                        ) : null}
+                                        {showThemeAction ? (
+                                            <CommandItem value="theme" page="theme">
+                                                <SunMoonIcon aria-hidden />
+                                                <span>切换主题…</span>
+                                                <ChevronRightIcon className="ml-auto size-3.5 text-muted-foreground" aria-hidden />
+                                            </CommandItem>
+                                        ) : null}
+                                        {showSectionsAction ? (
+                                            <CommandItem value="sections" page="sections">
+                                                <CompassIcon aria-hidden />
+                                                <span>直达栏目…</span>
+                                                <ChevronRightIcon className="ml-auto size-3.5 text-muted-foreground" aria-hidden />
+                                            </CommandItem>
+                                        ) : null}
+                                    </CommandGroup>
+                                ) : null}
+                            </CommandPage>
+
+                            <CommandPage value="theme">
+                                <CommandGroup heading="外观主题">
+                                    {THEME_OPTIONS.map((option) => {
+                                        const Icon = option.icon
+                                        const isActive = theme === option.value
+                                        return (
+                                            <CommandItem
+                                                key={option.value}
+                                                value={option.value}
+                                                label={option.label}
+                                                keywords={[...option.keywords]}
+                                                onSelect={() => {
+                                                    setTheme(option.value)
+                                                    toast.success(`已切换至${option.label}`)
+                                                    returnFocusRef.current = null
+                                                    onOpenChange(false)
+                                                }}
+                                            >
+                                                <Icon aria-hidden />
+                                                <span>{option.label}</span>
+                                                {isActive ? (
+                                                    <CheckIcon className="ml-auto size-3.5 opacity-100!" aria-hidden />
+                                                ) : null}
+                                            </CommandItem>
+                                        )
+                                    })}
+                                </CommandGroup>
+                            </CommandPage>
+
+                            <CommandPage value="sections">
+                                <CommandGroup heading="栏目与页面">
+                                    {SECTION_DESTINATIONS.map((dest) => (
                                         <CommandItem
-                                            key={blog.id}
-                                            value={`${blog.title} ${blog.summary ?? ""}`}
+                                            key={dest.href}
+                                            value={dest.href}
+                                            label={dest.label}
+                                            keywords={[...dest.keywords]}
                                             onSelect={() => {
                                                 returnFocusRef.current = null
                                                 onOpenChange(false)
-                                                setQuery("")
-                                                router.push(
-                                                    `/blog/${encodeURIComponent(blog.slug)}`,
-                                                )
+                                                router.push(dest.href)
                                             }}
                                         >
-                                            <div className="flex min-w-0 flex-col gap-0.5">
-                                                <span className="truncate">{blog.title}</span>
-                                                {blog.summary ? (
-                                                    <span className="line-clamp-1 text-xs text-muted-foreground">
-                                                        {blog.summary}
-                                                    </span>
-                                                ) : null}
-                                            </div>
+                                            <span>{dest.label}</span>
                                         </CommandItem>
                                     ))}
                                 </CommandGroup>
-                            ) : null}
-                            {showAnalyticsAction ? (
-                                <CommandGroup heading="快捷操作">
-                                    <CommandItem
-                                        value="全站访问趋势 pv uv 统计 analytics"
-                                        onSelect={() => {
-                                            setQuery("")
-                                            onOpenAnalytics()
-                                        }}
-                                    >
-                                        <LineChart aria-hidden />
-                                        <span>全站访问趋势（PV / UV）</span>
-                                        <CommandShortcut>⌘.</CommandShortcut>
-                                    </CommandItem>
-                                </CommandGroup>
-                            ) : null}
-                        </>
-                    )}
-                </CommandList>
+                            </CommandPage>
+                        </CommandList>
+                    </>
+                )}
             </Command>
         </CommandDialog>
     )

@@ -2,16 +2,9 @@
 
 import Giscus from "@giscus/react"
 import { usePathname } from "next/navigation"
-import { useMemo, useSyncExternalStore } from "react"
+import { useMemo } from "react"
 import { useTheme } from "next-themes"
-
-function useClientMounted() {
-    return useSyncExternalStore(
-        () => () => {},
-        () => true,
-        () => false,
-    )
-}
+import { useMounted } from "@/lib/use-mounted"
 
 function effectiveTheme(resolvedTheme?: string) {
     if (resolvedTheme === "dark" || resolvedTheme === "light") {
@@ -32,7 +25,7 @@ function giscusThemeUrl(theme: "light" | "dark", origin: string) {
 export default function Comments() {
     const pathname = usePathname()
     const { resolvedTheme } = useTheme()
-    const mounted = useClientMounted()
+    const mounted = useMounted()
 
     const theme = useMemo(
         () => (mounted ? effectiveTheme(resolvedTheme) : undefined),

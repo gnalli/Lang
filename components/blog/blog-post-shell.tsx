@@ -1,18 +1,6 @@
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
-/** 博文页两栏网格：正文 | 目录（与 Header max-w-6xl 同宽容器内，左对齐） */
-export const BLOG_POST_GRID = {
-    /** 正文列最大宽度 */
-    article: "minmax(0,54rem)",
-    /** 目录列宽度 */
-    toc: "12.5rem",
-    /** lg+ 列模板 */
-    template: "minmax(0,54rem) 12.5rem",
-    /** 正文与目录列间距 */
-    gap: "lg:gap-x-10",
-} as const
-
 type BlogPostShellProps = {
     children: ReactNode
     toc?: ReactNode

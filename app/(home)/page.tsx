@@ -23,9 +23,6 @@ export const metadata: Metadata = {
   },
 }
 
-/** 首页静态再生周期；与 `lib/analytics-config` 的 ANALYTICS_CACHE_REVALIDATE_SECONDS（120）及读库缓存一致；须为字面量以满足 Next 段配置校验 */
-export const revalidate = 120
-
 export default async function HomePage() {
   const sorted = [...allBlogs].sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
@@ -38,7 +35,6 @@ export default async function HomePage() {
       label: section.shortLabel,
       lead: section.lead,
       count: posts.length,
-      latestTitle: posts[0]?.title ?? null,
     }
   })
   sections.sort((a, b) => Number(b.count > 0) - Number(a.count > 0))

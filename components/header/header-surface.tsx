@@ -2,25 +2,8 @@
 
 import * as React from "react"
 import { usePathname } from "next/navigation"
+import { readSiteHeaderHeightPx } from "@/lib/site-header-offset"
 import { cn } from "@/lib/utils"
-
-function readHeaderHeight() {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue("--site-header-height")
-  const value = Number.parseFloat(raw)
-  if (!Number.isFinite(value)) return 56
-  return raw.includes("rem")
-    ? value * Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
-    : value
-}
-
-/** 顶栏正下方是近期文章或作品（墨色带）。 */
-function overHomeInk(headerPx: number) {
-  const probe = headerPx + 1
-  return [...document.querySelectorAll("[data-home-ink]")].some((band) => {
-    const rect = band.getBoundingClientRect()
-    return rect.top < probe && rect.bottom > probe
-  })
-}
 
 type SurfaceState = {
   scrolled: boolean
@@ -36,18 +19,26 @@ export function HeaderSurface({ children }: { children: React.ReactNode }) {
   const [state, setState] = React.useState<SurfaceState>(INITIAL_STATE)
 
   React.useEffect(() => {
-    let headerPx = readHeaderHeight()
+    let headerPx = readSiteHeaderHeightPx()
     let rafId = 0
+    const inkBands = [...document.querySelectorAll("[data-home-ink]")]
+    const isHomePage =
+      pathname === "/" || document.querySelector("[data-home-hero]") != null
 
     const compute = () => {
       rafId = 0
       const scrolled = window.scrollY > 8
-      const home = pathname === "/" || document.querySelector("[data-home-hero]") != null
-      const ink = home && overHomeInk(headerPx)
+      const probe = headerPx + 1
+      const ink =
+        isHomePage &&
+        inkBands.some((band) => {
+          const rect = band.getBoundingClientRect()
+          return rect.top < probe && rect.bottom > probe
+        })
       setState((prev) =>
-        prev.scrolled === scrolled && prev.home === home && prev.ink === ink
+        prev.scrolled === scrolled && prev.home === isHomePage && prev.ink === ink
           ? prev
-          : { scrolled, home, ink },
+          : { scrolled, home: isHomePage, ink },
       )
     }
 
@@ -57,7 +48,7 @@ export function HeaderSurface({ children }: { children: React.ReactNode }) {
     }
 
     const onResize = () => {
-      headerPx = readHeaderHeight()
+      headerPx = readSiteHeaderHeightPx()
       schedule()
     }
 

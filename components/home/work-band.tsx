@@ -1,14 +1,13 @@
 "use client"
 
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import { useTheme } from "next-themes"
 import Image from "next/image"
 import Link from "next/link"
 import { useReducedMotion } from "motion/react"
 import { siteConfig } from "@/lib/config"
+import { useMounted } from "@/lib/use-mounted"
 import { cn } from "@/lib/utils"
-
-const subscribeToMount = () => () => {}
 
 function WorkImageLink({
   href,
@@ -44,7 +43,7 @@ function WorkImageLink({
 
 export function WorkBand() {
   const { resolvedTheme } = useTheme()
-  const mounted = useSyncExternalStore(subscribeToMount, () => true, () => false)
+  const mounted = useMounted()
   const works = siteConfig.works
   const reduce = useReducedMotion()
   const rootRef = useRef<HTMLDivElement>(null)

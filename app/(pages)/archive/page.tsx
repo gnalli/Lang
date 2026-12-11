@@ -22,9 +22,6 @@ export const metadata: Metadata = {
   },
 }
 
-/** 与首页等页面一致的静态再生间隔（数据来自构建期，仅控制 HTML 缓存节奏） */
-export const revalidate = 120
-
 export default function ArchivePage() {
   const posts = [...allBlogs]
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())

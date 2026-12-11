@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { useReducedMotion } from "motion/react"
+import { useMounted } from "@/lib/use-mounted"
 
 /**
  * 视口某条线以下的内容化成沙，向上滚动时逐粒还原。
@@ -680,10 +681,14 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
   }
 
   /** 未截断的进度。大于 1 的部分表示这一行已经越过成形线多远（以 band 为单位）。 */
-  const rowTarget = (rowViewportY: number, viewportH: number, sectionBottom: number) => {
+  const rowTarget = (
+    rowViewportY: number,
+    viewportH: number,
+    sectionBottom: number,
+    maxScroll: number,
+  ) => {
     const band = Math.max(config.band, 1)
     const base = config.point * viewportH
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight
     let line = base
     if (maxScroll <= 1) {
       line = viewportH + band
@@ -710,6 +715,7 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
   const render = (dt: number) => {
     const w = viewW
     const h = viewH
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight
     const rect = content.getBoundingClientRect()
     const wrapRect = (output.parentElement ?? content).getBoundingClientRect()
     placeCanvas(wrapRect.left, wrapRect.top)
@@ -732,7 +738,7 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
       rowProgress = new Float32Array(docRows)
       for (let i = 0; i < docRows; i++) {
         rowProgress[i] = Math.min(
-          rowTarget(docTop - scrollSmooth + (i + 0.5) * density, h, sectionBottom),
+          rowTarget(docTop - scrollSmooth + (i + 0.5) * density, h, sectionBottom, maxScroll),
           1,
         )
       }
@@ -743,7 +749,7 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
     let maskRow = docRows
     const settle = Math.max(config.settle, 0.05)
     for (let i = 0; i < docRows; i++) {
-      const raw = rowTarget(docTop - scrollSmooth + (i + 0.5) * density, h, sectionBottom)
+      const raw = rowTarget(docTop - scrollSmooth + (i + 0.5) * density, h, sectionBottom, maxScroll)
       const target = Math.min(raw, 1)
       let p = rowProgress[i]
       const inWin = i >= winStart - 4 && i < winStart + winLen + 4
@@ -952,11 +958,7 @@ export function ParticleScroll({
   const outputRef = React.useRef<HTMLCanvasElement>(null)
   const reduceMotion = useReducedMotion()
   const [config] = React.useState(() => ({ ...DEFAULTS, ...options }))
-  const [mounted, setMounted] = React.useState(false)
-
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
+  const mounted = useMounted()
 
   React.useEffect(() => {
     const content = contentRef.current

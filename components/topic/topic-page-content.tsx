@@ -64,13 +64,14 @@ function TopicPagination({
 function TopicPostRow({
   post,
   active,
+  reduceMotion,
   onActivate,
 }: {
   post: TopicPostItem
   active: boolean
+  reduceMotion: boolean | null
   onActivate: () => void
 }) {
-  const reduceMotion = useReducedMotion()
 
   return (
     <li className="border-b border-foreground/15 last:border-b-0">
@@ -141,6 +142,7 @@ export function TopicPageContent({
   posts: TopicPostItem[]
   tags: TagCount[]
 }) {
+  const reduceMotion = useReducedMotion()
   const [activeTag, setActiveTag] = React.useState<string | null>(null)
   const [page, setPage] = React.useState(1)
   const [activeIndex, setActiveIndex] = React.useState<number | null>(null)
@@ -160,14 +162,11 @@ export function TopicPageContent({
     currentPage * PAGE_SIZE,
   )
 
-  React.useEffect(() => {
+  const selectTag = (next: string | null) => {
+    setActiveTag(next)
     setActiveIndex(null)
     setPage(1)
-  }, [activeTag])
-
-  React.useEffect(() => {
-    setPage((p) => Math.min(p, totalPages))
-  }, [totalPages])
+  }
 
   const tagButtonClass = (selected: boolean) =>
     cn(
@@ -185,7 +184,7 @@ export function TopicPageContent({
       >
         <button
           type="button"
-          onClick={() => setActiveTag(null)}
+          onClick={() => selectTag(null)}
           className={tagButtonClass(activeTag === null)}
         >
           全部
@@ -197,7 +196,7 @@ export function TopicPageContent({
           <button
             key={tag}
             type="button"
-            onClick={() => setActiveTag(tag)}
+            onClick={() => selectTag(tag)}
             className={tagButtonClass(activeTag?.toLowerCase() === tag.toLowerCase())}
           >
             {tag}
@@ -234,6 +233,7 @@ export function TopicPageContent({
                 key={post.slug}
                 post={post}
                 active={activeIndex === index}
+                reduceMotion={reduceMotion}
                 onActivate={() => setActiveIndex(index)}
               />
             ))}

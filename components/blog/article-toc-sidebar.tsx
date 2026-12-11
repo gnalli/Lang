@@ -1,5 +1,3 @@
-"use client"
-
 import type { TocItem } from "@/lib/extract-toc"
 import { ArticleTocFumadocs } from "@/components/blog/article-toc-fumadocs"
 import { ArticleTocSidebarActions } from "@/components/blog/article-toc-sidebar-actions"

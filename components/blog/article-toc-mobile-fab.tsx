@@ -54,23 +54,25 @@ function measureTocDrawerWidthPx(items: TocItem[]): number {
   return Math.min(Math.max(Math.ceil(raw), MIN_PX), maxCap)
 }
 
-function useTocDrawerWidth(items: TocItem[]) {
+function useTocDrawerWidth(items: TocItem[], enabled: boolean) {
   const [widthPx, setWidthPx] = React.useState(MIN_PX)
 
   React.useLayoutEffect(() => {
+    if (!enabled) return
     const update = () => setWidthPx(measureTocDrawerWidthPx(items))
     update()
     window.addEventListener("resize", update)
     return () => window.removeEventListener("resize", update)
-  }, [items])
+  }, [items, enabled])
 
   return widthPx
 }
 
 export function ArticleTocMobileFab({ items }: { items: TocItem[] }) {
   const [open, setOpen] = React.useState(false)
+  const [navigating, setNavigating] = React.useState(false)
   const pendingHeading = React.useRef<string | null>(null)
-  const drawerWidthPx = useTocDrawerWidth(items)
+  const drawerWidthPx = useTocDrawerWidth(items, open)
 
   if (items.length === 0) {
     return null
@@ -84,44 +86,51 @@ export function ArticleTocMobileFab({ items }: { items: TocItem[] }) {
       )}
     >
       <div className="pr-[env(safe-area-inset-right,0px)]">
-        <Drawer direction="right" open={open} onOpenChange={setOpen}>
-          <DrawerTrigger asChild>
-            <button
-              type="button"
-              className={cn(
-                "flex h-11 w-10 items-center justify-center touch-manipulation",
-                "rounded-l-full rounded-r-none",
-                "border border-r-0 border-border/40",
-                "bg-background/50 text-muted-foreground/50",
-                "backdrop-blur-[3px]",
-                "transition-[color,background-color,border-color] duration-200",
-                "hover:border-border/55 hover:bg-background/75 hover:text-muted-foreground/75",
-                "active:bg-muted/40 active:text-muted-foreground/90",
-                "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/30",
-              )}
-              aria-label="打开文章目录"
-            >
-              <TextAlignStart className="size-4 stroke-[1.75]" aria-hidden />
-            </button>
+        <Drawer
+          swipeDirection="right"
+          open={open}
+          onOpenChange={setOpen}
+          onOpenChangeComplete={(nextOpen) => {
+            if (nextOpen) return
+            setNavigating(false)
+            const id = pendingHeading.current
+            pendingHeading.current = null
+            if (!id) return
+            const heading = document.getElementById(id)
+            if (!heading) return
+            history.replaceState(history.state, "", "#" + encodeURIComponent(id))
+            heading.tabIndex = -1
+            heading.focus({ preventScroll: true })
+            heading.scrollIntoView({ block: "start", behavior: "instant" })
+          }}
+        >
+          <DrawerTrigger
+            render={
+              <button
+                type="button"
+                className={cn(
+                  "flex h-11 w-10 items-center justify-center touch-manipulation",
+                  "rounded-l-full rounded-r-none",
+                  "border border-r-0 border-border/40",
+                  "bg-background/50 text-muted-foreground/50",
+                  "backdrop-blur-[3px]",
+                  "transition-[color,background-color,border-color] duration-200",
+                  "hover:border-border/55 hover:bg-background/75 hover:text-muted-foreground/75",
+                  "active:bg-muted/40 active:text-muted-foreground/90",
+                  "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/30",
+                )}
+                aria-label="打开文章目录"
+              />
+            }
+          >
+            <TextAlignStart className="size-4 stroke-[1.75]" aria-hidden />
           </DrawerTrigger>
           <DrawerContent
-            onCloseAutoFocus={(event) => {
-              const id = pendingHeading.current
-              pendingHeading.current = null
-              if (!id) return
-              const heading = document.getElementById(id)
-              if (!heading) return
-              event.preventDefault()
-              history.replaceState(history.state, "", "#" + encodeURIComponent(id))
-              heading.tabIndex = -1
-              heading.focus({ preventScroll: true })
-              heading.scrollIntoView({ block: "start", behavior: "instant" })
-            }}
+            finalFocus={navigating ? "none" : undefined}
+            overlayClassName="bg-black/80"
             className={cn(
-              // 覆盖 ui/drawer 默认的 before 卡片层（透明底 + inset 圆角）与遮罩接缝处易出现 1px 亮线；改为整面板实色 + 左侧阴影
               "flex h-dvh max-h-dvh min-h-0 flex-col gap-0 border-0 p-0 outline-none ring-0 ring-offset-0",
-              "bg-popover before:hidden",
-              "overflow-hidden rounded-l-xl",
+              "bg-popover overflow-hidden rounded-l-xl rounded-r-none [--drawer-inset:0px]",
               "shadow-[-12px_0_40px_-8px_rgba(0,0,0,0.45)]",
               "pt-[max(0.5rem,env(safe-area-inset-top))] pb-[env(safe-area-inset-bottom,0px)]",
             )}
@@ -136,9 +145,10 @@ export function ArticleTocMobileFab({ items }: { items: TocItem[] }) {
                 subItemsVisibility="always"
                 scrollable={false}
                 onItemNavigate={(id) => {
-                    pendingHeading.current = id
-                    setOpen(false)
-                  }}
+                  pendingHeading.current = id
+                  setNavigating(true)
+                  setOpen(false)
+                }}
               />
             </div>
           </DrawerContent>

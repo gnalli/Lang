@@ -24,7 +24,6 @@ export function useActiveTocId(ids: string[]) {
 
     React.useEffect(() => {
         if (ids.length === 0) {
-            setActiveId(null)
             return
         }
 
@@ -33,30 +32,23 @@ export function useActiveTocId(ids: string[]) {
                 .map((id) => document.getElementById(id))
                 .filter((el): el is HTMLElement => el !== null)
 
-        if (resolveElements().length === 0) {
-            setActiveId(ids[0] ?? null)
+        const resolvedElements = resolveElements()
+        if (resolvedElements.length === 0) {
             return
         }
 
         let raf = 0
 
         const update = () => {
-            const els = ids
-                .map((id) => document.getElementById(id))
-                .filter((el): el is HTMLElement => el !== null)
-            if (els.length === 0) {
-                setActiveId(ids[0] ?? null)
-                return
-            }
-            let next: string | null = els[0]!.id
+            let next: string | null = resolvedElements[0]!.id
             const reachedBottom =
                 document.documentElement.scrollHeight > window.innerHeight &&
                 window.scrollY + window.innerHeight >=
                     document.documentElement.scrollHeight - 2
             if (reachedBottom) {
-                next = els[els.length - 1]!.id
+                next = resolvedElements[resolvedElements.length - 1]!.id
             } else {
-                for (const el of els) {
+                for (const el of resolvedElements) {
                     if (el.getBoundingClientRect().top <= scrollOffsetPx + 2) {
                         next = el.id
                     }
@@ -81,5 +73,6 @@ export function useActiveTocId(ids: string[]) {
         }
     }, [ids, scrollOffsetPx])
 
-    return activeId
+    if (ids.length === 0) return null
+    return activeId && ids.includes(activeId) ? activeId : (ids[0] ?? null)
 }

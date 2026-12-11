@@ -1,7 +1,8 @@
 import "./globals.css"
 import "./fonts/wenkai/faces.css"
+import { AnalyticsDrawerOutlet } from "@/components/analytics/analytics-drawer-outlet"
 import { ThemeProvider } from "@/components/theme-provider"
-import { TooltipProvider } from "@/components/ui/tooltip"
+import { Toaster } from "@/components/ui/toast"
 import { siteConfig, siteAuthors } from "@/lib/config"
 import Header from "@/components/header"
 import { ScrollProgressBar } from "@/components/scroll-progress-bar"
@@ -52,13 +53,13 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <TooltipProvider delayDuration={200}>
-            <div className="flex min-h-dvh flex-col">
+          <Toaster>
+            <AnalyticsDrawerOutlet>
               <ScrollProgressBar />
               <Header />
               {children}
-            </div>
-          </TooltipProvider>
+            </AnalyticsDrawerOutlet>
+          </Toaster>
         </ThemeProvider>
         {process.env.NODE_ENV === "production" && (
           <GoogleAnalytics gaId="G-GHZR0G837X" />

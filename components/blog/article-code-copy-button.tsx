@@ -3,6 +3,7 @@
 import * as React from "react"
 import { CheckIcon, CopyIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { toast } from "@/components/ui/toast"
 
 type Props = {
     /** 服务端从 `<pre>` 提取的纯文本，优先用于复制 */
@@ -13,6 +14,15 @@ type Props = {
 
 export function ArticleCodeCopyButton({ codeText, figureId }: Props) {
     const [copied, setCopied] = React.useState(false)
+    const timerRef = React.useRef<number | null>(null)
+
+    React.useEffect(() => {
+        return () => {
+            if (timerRef.current !== null) {
+                window.clearTimeout(timerRef.current)
+            }
+        }
+    }, [])
 
     async function copy() {
         let text = codeText.trim()
@@ -24,10 +34,18 @@ export function ArticleCodeCopyButton({ codeText, figureId }: Props) {
         try {
             await navigator.clipboard.writeText(text)
         } catch {
+            toast.error("复制失败，请手动复制")
             return
         }
+        toast.success("代码已复制到剪贴板")
+        if (timerRef.current !== null) {
+            window.clearTimeout(timerRef.current)
+        }
         setCopied(true)
-        window.setTimeout(() => setCopied(false), 2000)
+        timerRef.current = window.setTimeout(() => {
+            timerRef.current = null
+            setCopied(false)
+        }, 2000)
     }
 
     return (

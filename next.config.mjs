@@ -1,5 +1,4 @@
 /** @type {import('next').NextConfig} */
-import createMDX from "@next/mdx"
 import bundleAnalyzer from "@next/bundle-analyzer"
 import { withContentCollections } from "@content-collections/next"
 
@@ -8,7 +7,6 @@ const withBundleAnalyzer = bundleAnalyzer({
 })
 
 const nextConfig = {
-    pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
     images: {
         remotePatterns: [
             {
@@ -69,8 +67,4 @@ const nextConfig = {
     },
 }
 
-const withMDX = createMDX({
-    extension: /\.(md|mdx)$/,
-})
-
-export default withBundleAnalyzer(withContentCollections(withMDX(nextConfig)))
+export default withBundleAnalyzer(withContentCollections(nextConfig))

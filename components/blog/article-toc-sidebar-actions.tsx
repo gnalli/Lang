@@ -4,6 +4,7 @@ import * as React from "react"
 import Image from "next/image"
 import { ArrowUp, CheckIcon, CopyIcon, Gift } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { toast } from "@/components/ui/toast"
 import { ARTICLE_TOC_LINE_BASE_PX } from "@/components/blog/article-toc-fumadocs"
 import { siteConfig } from "@/lib/config"
 import { cn } from "@/lib/utils"
@@ -262,9 +263,12 @@ export function ArticleTocSidebarActions({ slug, className }: Props) {
                 const text = await textPromise
                 await navigator.clipboard.writeText(text)
             } catch {
+                toast.error("复制 Markdown 失败")
                 return
             }
         }
+
+        toast.success("Markdown 原文已复制")
 
         setCopied(true)
         if (copiedTimerRef.current !== null) {

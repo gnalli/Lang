@@ -152,8 +152,15 @@ function TocActiveIndicator({
         dot.style.top = `${dotY}px`
     }, [containerRef, items, minDepth])
 
+    const rangeStart = range.start
+    const rangeEnd = range.end
+
     React.useLayoutEffect(() => {
-        rangeRef.current = range
+        rangeRef.current = { start: rangeStart, end: rangeEnd }
+        applyThumb()
+    }, [applyThumb, rangeStart, rangeEnd])
+
+    React.useLayoutEffect(() => {
         applyThumb()
 
         const container = containerRef.current
@@ -167,7 +174,7 @@ function TocActiveIndicator({
             observer.disconnect()
             window.removeEventListener("resize", applyThumb)
         }
-    }, [applyThumb, containerRef, track.d, range])
+    }, [applyThumb, containerRef, track.d])
 
     React.useEffect(() => {
         const container = containerRef.current
