@@ -65,7 +65,7 @@ function PostRow({
         >
           {formatDateList(post.date)}
         </time>
-        <div className="min-w-0">
+        <div className="min-w-0 pr-[10%]">
           <h3
             className={cn(
               "origin-bottom-left text-pretty text-base font-semibold leading-snug transition-[transform,color] duration-300 motion-reduce:transform-none motion-reduce:transition-none sm:text-lg",

@@ -8,6 +8,7 @@ import { parseKeywords } from "@/lib/blog-tags"
 import type { TopicPostItem } from "@/lib/blog-sections"
 import { formatDateList } from "@/lib/format-date"
 import { PostListInlineSummary } from "@/components/blog/post-list-inline-summary"
+import { SITE_HEADER_OFFSET } from "@/lib/site-header-offset"
 import { cn } from "@/lib/utils"
 
 const PAGE_SIZE = 15
@@ -146,6 +147,7 @@ export function TopicPageContent({
   const [activeTag, setActiveTag] = React.useState<string | null>(null)
   const [page, setPage] = React.useState(1)
   const [activeIndex, setActiveIndex] = React.useState<number | null>(null)
+  const listRef = React.useRef<HTMLDivElement>(null)
 
   const filtered = React.useMemo(() => {
     if (!activeTag) return posts
@@ -184,6 +186,7 @@ export function TopicPageContent({
       >
         <button
           type="button"
+          aria-pressed={activeTag === null}
           onClick={() => selectTag(null)}
           className={tagButtonClass(activeTag === null)}
         >
@@ -192,22 +195,26 @@ export function TopicPageContent({
             {posts.length}
           </span>
         </button>
-        {tags.map(({ tag, count }) => (
-          <button
-            key={tag}
-            type="button"
-            onClick={() => selectTag(tag)}
-            className={tagButtonClass(activeTag?.toLowerCase() === tag.toLowerCase())}
-          >
-            {tag}
-            <span className="text-xs text-muted-foreground/70 sm:text-sm">
-              {count}
-            </span>
-          </button>
-        ))}
+        {tags.map(({ tag, count }) => {
+          const isSelected = activeTag?.toLowerCase() === tag.toLowerCase()
+          return (
+            <button
+              key={tag}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => selectTag(tag)}
+              className={tagButtonClass(isSelected)}
+            >
+              {tag}
+              <span className="text-xs text-muted-foreground/70 sm:text-sm">
+                {count}
+              </span>
+            </button>
+          )
+        })}
       </nav>
 
-      <div className="mt-8 sm:mt-18">
+      <div ref={listRef} className={cn("mt-8 sm:mt-18", SITE_HEADER_OFFSET.anchorScrollMargin)}>
         <div
           className="hidden sm:grid grid-cols-[5.5rem_1fr] gap-x-4 border-b border-foreground/15 pb-3 text-[0.6875rem] font-medium tracking-[0.14em] text-muted-foreground uppercase sm:grid-cols-[6.5rem_1fr] sm:gap-x-6"
           aria-hidden
@@ -248,6 +255,10 @@ export function TopicPageContent({
           onPageChange={(nextPage) => {
             setActiveIndex(null)
             setPage(nextPage)
+            listRef.current?.scrollIntoView({
+              behavior: reduceMotion ? "auto" : "smooth",
+              block: "start",
+            })
           }}
         />
       </div>

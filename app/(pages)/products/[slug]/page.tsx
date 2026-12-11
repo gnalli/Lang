@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { siteConfig } from "@/lib/config"
+import { PageViewBeacon } from "@/components/analytics/page-view-beacon"
+import { buildPageAlternates, siteConfig } from "@/lib/config"
 
 type PageProps = {
   params: Promise<{ slug: string }>
@@ -28,10 +29,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params
   const work = getWork(slug)
   if (!work) return {}
+  const canonicalPath = `/products/${encodeURIComponent(slug)}`
   return {
     title: work.name,
     description: work.summary,
-    alternates: { canonical: `/products/${slug}` },
+    alternates: buildPageAlternates(canonicalPath),
+    openGraph: {
+      title: work.name,
+      description: work.summary,
+      type: "website",
+      url: canonicalPath,
+      locale: siteConfig.seo.openGraph.locale,
+      siteName: siteConfig.seo.openGraph.siteName,
+      images: siteConfig.seo.openGraph.images,
+    },
   }
 }
 
@@ -45,6 +56,7 @@ export default async function ProductPage({ params }: PageProps) {
       <h1 className="font-serif text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
         {work.name}
       </h1>
+      <PageViewBeacon path={`/products/${slug}`} />
     </div>
   )
 }

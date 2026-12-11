@@ -51,11 +51,11 @@ function ThemeHotkey() {
         return
       }
 
-      if (isTypingTarget(event.target)) {
+      if (isTypingTarget(event.composedPath()[0] ?? event.target)) {
         return
       }
 
-      if (document.querySelector('[role="dialog"]')) {
+      if (document.querySelector('[role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden])')) {
         return
       }
 

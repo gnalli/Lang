@@ -67,4 +67,4 @@ const nextConfig = {
     },
 }
 
-export default withBundleAnalyzer(withContentCollections(nextConfig))
+export default withContentCollections(withBundleAnalyzer(nextConfig))

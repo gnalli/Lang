@@ -10,6 +10,7 @@ import {
   DialogTrigger,
 } from "@ui-sdk/react/dialog"
 import { getProxiedImageSrcForBrowser } from "@/lib/proxied-image-src"
+import { useMounted } from "@/lib/use-mounted"
 import { cn } from "@/lib/utils"
 
 function normalizeImgSrc(src: React.ComponentPropsWithoutRef<"img">["src"]): string {
@@ -24,6 +25,7 @@ export function ArticleZoomableImage(
 ) {
   const { className, src, alt, title, id, style, width, height, ...rest } = props
   const [open, setOpen] = React.useState(false)
+  const mounted = useMounted()
   const contentRef = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
@@ -39,16 +41,30 @@ export function ArticleZoomableImage(
     }
 
     let touchStartY = 0
+    let multiTouch = false
     const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length > 1) {
+        multiTouch = true
+        return
+      }
+      multiTouch = false
       touchStartY = e.touches[0]?.clientY ?? 0
     }
     const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length > 1) {
+        multiTouch = true
+        return
+      }
+      if (multiTouch || (window.visualViewport?.scale ?? 1) > 1.01) return
       const y = e.touches[0]?.clientY
       if (y === undefined) return
       if (Math.abs(y - touchStartY) > 20) {
         if (e.cancelable) e.preventDefault()
         dismiss()
       }
+    }
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length === 0) multiTouch = false
     }
 
     el.addEventListener("wheel", onWheel, { passive: false })
@@ -60,11 +76,15 @@ export function ArticleZoomableImage(
       passive: false,
       capture: true,
     })
+    el.addEventListener("touchend", onTouchEnd, { passive: true, capture: true })
+    el.addEventListener("touchcancel", onTouchEnd, { passive: true, capture: true })
 
     return () => {
       el.removeEventListener("wheel", onWheel)
       el.removeEventListener("touchstart", onTouchStart, true)
       el.removeEventListener("touchmove", onTouchMove, true)
+      el.removeEventListener("touchend", onTouchEnd, true)
+      el.removeEventListener("touchcancel", onTouchEnd, true)
     }
   }, [open])
 
@@ -81,7 +101,7 @@ export function ArticleZoomableImage(
     <Dialog
       open={open}
       onOpenChange={setOpen}
-      container={typeof document !== "undefined" ? document.body : undefined}
+      container={mounted ? document.body : undefined}
     >
       <DialogTrigger
         aria-label={label}

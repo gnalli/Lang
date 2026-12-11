@@ -10,5 +10,5 @@ export const metadata = buildTopicMetadata("ops")
 export default function OpsPage() {
   const { posts, tags } = buildTopicPageData(allBlogs, "ops")
 
-  return <TopicPageShell icon={Feather} title={section.title} posts={posts} tags={tags} />
+  return <TopicPageShell icon={Feather} title={section.title} posts={posts} tags={tags} path={section.href} />
 }

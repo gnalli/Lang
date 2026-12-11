@@ -4,8 +4,9 @@ import { getSupabaseAdmin } from "@/lib/supabase-auth"
 /** 近 N 个自然日（UTC），含当天 */
 const DAYS = 14
 
-function utcDateKey(isoOrDate: string | Date): string {
+function utcDateKey(isoOrDate: string | Date): string | null {
   const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate
+  if (Number.isNaN(d.getTime())) return null
   return d.toISOString().slice(0, 10)
 }
 
@@ -42,8 +43,10 @@ export async function GET() {
       .limit(BATCH_SIZE)
 
     if (cursorCreatedAt !== null && cursorId !== null) {
+      const ts = JSON.stringify(cursorCreatedAt)
+      const id = JSON.stringify(String(cursorId))
       query = query.or(
-        `created_at.gt.${cursorCreatedAt},and(created_at.eq.${cursorCreatedAt},id.gt.${cursorId})`,
+        `created_at.gt.${ts},and(created_at.eq.${ts},id.gt.${id})`,
       )
     }
 
@@ -70,11 +73,12 @@ export async function GET() {
     const d = new Date(startUtc)
     d.setUTCDate(startUtc.getUTCDate() + i)
     const key = utcDateKey(d)
-    byDay.set(key, { pv: 0, visitors: new Set() })
+    if (key) byDay.set(key, { pv: 0, visitors: new Set() })
   }
 
   for (const row of rows) {
     const key = utcDateKey(row.created_at)
+    if (!key) continue
     const bucket = byDay.get(key)
     if (!bucket) continue
     bucket.pv += 1

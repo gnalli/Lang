@@ -1,10 +1,10 @@
 import type { Metadata } from "next"
-import { siteConfig } from "@/lib/config"
+import { buildPageAlternates, siteConfig } from "@/lib/config"
 
 export const metadata: Metadata = {
   title: "关于我",
   description: siteConfig.site.description,
-  alternates: { canonical: "/about" },
+  alternates: buildPageAlternates("/about"),
   openGraph: {
     title: "关于我",
     description: siteConfig.site.description,

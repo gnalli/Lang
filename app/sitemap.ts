@@ -9,7 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteSeoOrigin()
 
   function latestUpdate(blogs: typeof allBlogs) {
-    const timestamps = blogs.map((blog) => Date.parse(blog.updated ?? blog.date)).filter(Number.isFinite)
+    const timestamps = blogs.map((blog) => Date.parse(blog.updated?.trim() || blog.date)).filter(Number.isFinite)
     return timestamps.length ? new Date(Math.max(...timestamps)) : undefined
   }
 
@@ -27,7 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ]
 
   const posts: MetadataRoute.Sitemap = allBlogs.map((b) => {
-    const ts = Date.parse(b.updated ?? b.date)
+    const ts = Date.parse(b.updated?.trim() || b.date)
     return {
       url: `${base}/blog/${encodeURIComponent(b.slug)}`,
       ...(Number.isFinite(ts) ? { lastModified: new Date(ts) } : {}),

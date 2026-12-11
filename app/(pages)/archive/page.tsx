@@ -1,16 +1,16 @@
 import type { Metadata } from "next"
 import { allBlogs } from "content-collections"
 import { ArchiveListExpandable } from "@/components/archive/archive-list-expandable"
-import { siteConfig } from "@/lib/config"
+import { PageViewBeacon } from "@/components/analytics/page-view-beacon"
+import { compareBlogsDesc } from "@/lib/blog-sections"
+import { buildPageAlternates, siteConfig } from "@/lib/config"
 
 const archiveDesc = `按年份归档的全部文章 · ${siteConfig.site.title.default}`
 
 export const metadata: Metadata = {
   title: "归档",
   description: archiveDesc,
-  alternates: {
-    canonical: "/archive",
-  },
+  alternates: buildPageAlternates("/archive"),
   openGraph: {
     title: "归档",
     description: archiveDesc,
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 
 export default function ArchivePage() {
   const posts = [...allBlogs]
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .sort(compareBlogsDesc)
     .map((b) => ({
       slug: b.slug,
       title: b.title,
@@ -39,6 +39,7 @@ export default function ArchivePage() {
       ) : (
         <p className="text-sm text-muted-foreground">暂无文章</p>
       )}
+      <PageViewBeacon path="/archive" />
     </div>
   )
 }

@@ -7,7 +7,8 @@ import { notFound } from "next/navigation"
 import { ArticleTocSidebar } from "@/components/blog/article-toc-sidebar"
 import { ArticleTocMobileFab } from "@/components/blog/article-toc-mobile-fab"
 import { BlogPostShell } from "@/components/blog/blog-post-shell"
-import { siteConfig } from "@/lib/config"
+import { compareBlogsDesc } from "@/lib/blog-sections"
+import { buildPageAlternates, siteConfig } from "@/lib/config"
 import { blogArticleProseClassName } from "@/lib/blog-article-prose"
 import { parseKeywords } from "@/lib/blog-tags"
 import { extractToc } from "@/lib/extract-toc"
@@ -43,12 +44,6 @@ function toSafeIsoDate(value: string | undefined) {
     return Number.isNaN(d.getTime()) ? undefined : d.toISOString()
 }
 
-function compareBlogDesc(a: { date: string; slug: string }, b: { date: string; slug: string }) {
-    const diff = new Date(b.date).getTime() - new Date(a.date).getTime()
-    if (!Number.isNaN(diff) && diff !== 0) return diff
-    return b.slug.localeCompare(a.slug)
-}
-
 export function generateStaticParams() {
     return allBlogs.map((blog) => ({ slug: blog.slug }))
 }
@@ -58,7 +53,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const blog = getBlog(slug)
     if (!blog) return {}
 
-    const url = new URL(`/blog/${blog.slug}`, siteConfig.seo.metadataBase).toString()
+    const url = new URL(`/blog/${encodeURIComponent(blog.slug)}`, siteConfig.seo.metadataBase).toString()
     const description = blog.summary?.trim() || siteConfig.site.description
     const ogImages = siteConfig.site.image
         ? [{ url: siteConfig.site.image }]
@@ -70,16 +65,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         title: blog.title,
         description,
         keywords,
-        alternates: { canonical: url },
+        alternates: buildPageAlternates(url),
         openGraph: {
             title: blog.title,
-            description: blog.summary?.trim() || undefined,
+            description,
             type: "article",
             url,
             locale: siteConfig.seo.openGraph.locale,
             siteName: siteConfig.seo.openGraph.siteName,
             publishedTime: toSafeIsoDate(blog.date),
-            modifiedTime: toSafeIsoDate(blog.updated ?? blog.date),
+            modifiedTime: toSafeIsoDate(blog.updated?.trim() || blog.date),
             authors: [siteConfig.site.author.name],
             images: ogImages,
         },
@@ -101,15 +96,15 @@ export default async function BlogPostPage({ params }: PageProps) {
                 currentTags.has(tag.toLowerCase()),
             )
         })
-        .sort(compareBlogDesc)
+        .sort(compareBlogsDesc)
 
-    const timeline = [...sameTagBlogs, blog].sort(compareBlogDesc)
+    const timeline = [...sameTagBlogs, blog].sort(compareBlogsDesc)
     const currentIndex = timeline.findIndex((item) => item.slug === blog.slug)
     const prevBlog = currentIndex > 0 ? timeline[currentIndex - 1] : null
     const nextBlog = currentIndex >= 0 && currentIndex < timeline.length - 1
         ? timeline[currentIndex + 1]
         : null
-    const pageUrl = new URL(`/blog/${blog.slug}`, siteConfig.seo.metadataBase).toString()
+    const pageUrl = new URL(`/blog/${encodeURIComponent(blog.slug)}`, siteConfig.seo.metadataBase).toString()
     const pageViews = await getBlogSlugPageViews(slug)
 
     return (
@@ -133,13 +128,13 @@ export default async function BlogPostPage({ params }: PageProps) {
                         </h1>
                         <p className="mt-4 text-sm text-muted-foreground sm:text-base">
                             {formatDate(blog.date)} · {blog.wordCount} 字
-                            {blog.updated ? (
+                            {blog.updated?.trim() ? (
                                 <>
                                     {" "}
                                     · 更新 {formatDate(blog.updated)}
                                 </>
                             ) : null}
-                            {pageViews !== null ? (
+                            {pageViews !== null && Number.isFinite(pageViews) ? (
                                 <>
                                     {" "}
                                     · {pageViews.toLocaleString("zh-CN")} 阅读
@@ -175,7 +170,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                             <div className="min-w-0">
                                 {prevBlog ? (
                                     <Link
-                                        href={`/blog/${prevBlog.slug}`}
+                                        href={`/blog/${encodeURIComponent(prevBlog.slug)}`}
                                         className="group inline-flex max-w-full min-w-0 items-center gap-2 text-foreground/90 transition-colors duration-300 hover:text-foreground"
                                     >
                                         <ArrowLeft
@@ -192,7 +187,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                             <div className="min-w-0 sm:text-right">
                                 {nextBlog ? (
                                     <Link
-                                        href={`/blog/${nextBlog.slug}`}
+                                        href={`/blog/${encodeURIComponent(nextBlog.slug)}`}
                                         className="group inline-flex max-w-full min-w-0 items-center gap-2 text-foreground/90 transition-colors duration-300 hover:text-foreground max-sm:w-full max-sm:justify-end sm:justify-end"
                                     >
                                         <span className="truncate text-base underline decoration-1 underline-offset-4 transition-all duration-300 group-hover:decoration-2 group-hover:underline-offset-6 sm:text-lg">

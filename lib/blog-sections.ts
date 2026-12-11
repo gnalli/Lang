@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { tagCountsFromBlogs, type TagCount } from "@/lib/blog-tags"
-import { siteConfig } from "@/lib/config"
+import { buildPageAlternates, siteConfig } from "@/lib/config"
 
 type BlogCategory = "ops" | "ai" | "notes"
 
@@ -90,11 +90,20 @@ function sortSectionTags(tags: TagCount[], primaryTag?: string): TagCount[] {
   })
 }
 
+export function compareBlogsDesc(
+  a: { date: string; slug: string },
+  b: { date: string; slug: string },
+): number {
+  const diff = new Date(b.date).getTime() - new Date(a.date).getTime()
+  if (!Number.isNaN(diff) && diff !== 0) return diff
+  return b.slug.localeCompare(a.slug)
+}
+
 export function buildTopicPageData(blogs: readonly BlogLike[], category: BlogCategory) {
   const section = BLOG_SECTIONS[category]
   const filtered = blogsForCategory(blogs, category)
   const posts: TopicPostItem[] = [...filtered]
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .sort(compareBlogsDesc)
     .map((b) => ({
       slug: b.slug,
       title: b.title,
@@ -113,7 +122,7 @@ export function buildTopicMetadata(category: BlogCategory): Metadata {
   return {
     title: section.title,
     description: section.description,
-    alternates: { canonical: section.href },
+    alternates: buildPageAlternates(section.href),
     openGraph: {
       title: section.title,
       description: section.description,

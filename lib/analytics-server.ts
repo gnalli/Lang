@@ -15,7 +15,9 @@ async function fetchSlugPageViews(slug: string): Promise<number> {
     .maybeSingle()
 
   if (!totalsError && totalsRow) {
-    return Number(totalsRow.pv)
+    const pv = Number(totalsRow.pv)
+    if (!Number.isFinite(pv)) throw new Error("Invalid pv value")
+    return pv
   }
   if (totalsError) {
     console.error("[analytics] blog_slug_pv_totals:", totalsError.message)
@@ -32,7 +34,9 @@ async function fetchSlugPageViews(slug: string): Promise<number> {
     throw viewError
   }
 
-  return viewRow ? Number(viewRow.pv) : 0
+  const pv = viewRow ? Number(viewRow.pv) : 0
+  if (!Number.isFinite(pv)) throw new Error("Invalid pv value")
+  return pv
 }
 
 const getCachedSlugPageViews = unstable_cache(

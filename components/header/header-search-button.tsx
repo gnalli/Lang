@@ -3,6 +3,7 @@
 import * as React from "react"
 import dynamic from "next/dynamic"
 import { Search } from "lucide-react"
+import { analyticsDrawerController } from "@/lib/analytics-drawer-controller"
 import { headerIconButtonClass } from "./nav-link-class"
 
 const HeaderCommandDialog = dynamic(
@@ -10,17 +11,14 @@ const HeaderCommandDialog = dynamic(
   { ssr: false },
 )
 
-const HeaderAnalyticsDrawer = dynamic(
-  () => import("./header-analytics-drawer").then((m) => m.HeaderAnalyticsDrawer),
-  { ssr: false },
-)
+const DIALOG_SELECTOR = '[role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden])'
 
 export function HeaderSearch() {
   const [open, setOpen] = React.useState(false)
   const [paletteMounted, setPaletteMounted] = React.useState(false)
-  const [analyticsOpen, setAnalyticsOpen] = React.useState(false)
-  const [analyticsMounted, setAnalyticsMounted] = React.useState(false)
+  const [suppressFinalFocus, setSuppressFinalFocus] = React.useState(false)
   const openRef = React.useRef(false)
+  const pendingAnalyticsRef = React.useRef(false)
   const returnFocus = React.useRef<HTMLElement | null>(null)
 
   React.useEffect(() => {
@@ -38,39 +36,79 @@ export function HeaderSearch() {
     returnFocus.current =
       origin ??
       (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+    pendingAnalyticsRef.current = false
+    setSuppressFinalFocus(false)
     setPaletteMounted(true)
     setOpen(true)
   }, [])
 
-  const openAnalytics = React.useCallback(() => {
+  const openAnalyticsFromPalette = React.useCallback(() => {
     returnFocus.current = null
+    setSuppressFinalFocus(true)
+    pendingAnalyticsRef.current = true
     setOpen(false)
-    setAnalyticsMounted(true)
-    setAnalyticsOpen(true)
+  }, [])
+
+  const handlePaletteNavigate = React.useCallback(() => {
+    returnFocus.current = null
+    setSuppressFinalFocus(true)
+    pendingAnalyticsRef.current = false
+    setOpen(false)
+  }, [])
+
+  const handlePaletteAfterClose = React.useCallback(() => {
+    setSuppressFinalFocus(false)
+    if (!pendingAnalyticsRef.current) return
+    pendingAnalyticsRef.current = false
+    void analyticsDrawerController.open()
   }, [])
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.altKey || event.shiftKey) return
-      if (!(event.metaKey || event.ctrlKey)) return
-      if (event.key.toLowerCase() === "k") {
-        event.preventDefault()
-        setAnalyticsOpen(false)
-        openPalette()
+      if (
+        event.defaultPrevented ||
+        event.repeat ||
+        event.isComposing ||
+        event.altKey ||
+        event.shiftKey
+      ) {
         return
       }
-      if (event.key === ".") {
-        event.preventDefault()
-        returnFocus.current = null
-        setOpen(false)
-        setAnalyticsMounted(true)
-        setAnalyticsOpen((prev) => !prev)
+      if (!(event.metaKey || event.ctrlKey)) return
+
+      const isK = event.key.toLowerCase() === "k"
+      const isPeriod = event.key === "." || event.code === "Period"
+      if (!isK && !isPeriod) return
+
+      const hasForeignModal =
+        !openRef.current &&
+        !analyticsDrawerController.isOpen() &&
+        Boolean(document.querySelector(DIALOG_SELECTOR))
+      if (hasForeignModal) return
+
+      event.preventDefault()
+
+      if (isK) {
+        analyticsDrawerController.close()
+        if (openRef.current) {
+          setOpen(false)
+        } else {
+          openPalette()
+        }
+        return
       }
+
+      if (openRef.current) {
+        openAnalyticsFromPalette()
+        return
+      }
+      returnFocus.current = null
+      analyticsDrawerController.toggle()
     }
 
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [openPalette])
+  }, [openPalette, openAnalyticsFromPalette])
 
   return (
     <>
@@ -92,12 +130,12 @@ export function HeaderSearch() {
         <HeaderCommandDialog
           open={open}
           onOpenChange={setOpen}
-          onOpenAnalytics={openAnalytics}
+          onOpenAnalytics={openAnalyticsFromPalette}
+          onBeforeNavigate={handlePaletteNavigate}
+          onAfterClose={handlePaletteAfterClose}
+          suppressFinalFocus={suppressFinalFocus}
           returnFocusRef={returnFocus}
         />
-      ) : null}
-      {analyticsMounted ? (
-        <HeaderAnalyticsDrawer open={analyticsOpen} onOpenChange={setAnalyticsOpen} />
       ) : null}
     </>
   )

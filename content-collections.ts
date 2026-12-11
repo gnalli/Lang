@@ -12,7 +12,7 @@ const blogCategory = z.enum(["ops", "ai", "notes"])
 const blogs = defineCollection({
   name: "blogs",
   directory: "content/blogs",
-  include: "**/*.md",
+  include: "*.md",
   parser: "frontmatter",
   schema: z.object({
     title: z.string(),

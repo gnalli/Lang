@@ -5,9 +5,7 @@ import { TextAlignStart } from "lucide-react"
 import type { TocItem } from "@/lib/extract-toc"
 import {
     formatTocLabel,
-    getTocTopLevelIndex,
     getVisibleTocIndices,
-    tocSectionHasChildren,
 } from "@/lib/extract-toc"
 import { cn } from "@/lib/utils"
 import { useActiveTocId } from "@/components/blog/article-toc"
@@ -95,12 +93,14 @@ function buildTrackPath(
 
 function TocActiveIndicator({
     containerRef,
+    scrollContainerRef,
     track,
     range,
     items,
     minDepth,
 }: {
     containerRef: React.RefObject<HTMLElement | null>
+    scrollContainerRef?: React.RefObject<HTMLDivElement | null>
     track: { d: string; width: number; height: number }
     range: { start: number; end: number }
     items: TocItem[]
@@ -178,7 +178,8 @@ function TocActiveIndicator({
 
     React.useEffect(() => {
         const container = containerRef.current
-        if (!container) return
+        const scroller = scrollContainerRef?.current ?? container
+        if (!container || !scroller) return
 
         const anchorIndex = thumbMetaRef.current?.isUp ? range.start : range.end
         const activeLink = container.querySelector<HTMLElement>(
@@ -186,17 +187,33 @@ function TocActiveIndicator({
         )
         if (!activeLink) return
 
-        const linkTop = activeLink.offsetTop
-        const linkBottom = linkTop + activeLink.offsetHeight
-        const viewTop = container.scrollTop
-        const viewBottom = viewTop + container.clientHeight
+        if (scroller === container) {
+            const linkTop = activeLink.offsetTop
+            const linkBottom = linkTop + activeLink.offsetHeight
+            const viewTop = scroller.scrollTop
+            const viewBottom = viewTop + scroller.clientHeight
 
-        if (linkTop < viewTop) {
-            container.scrollTop = linkTop
-        } else if (linkBottom > viewBottom) {
-            container.scrollTop = linkBottom - container.clientHeight
+            if (linkTop < viewTop) {
+                scroller.scrollTo({ top: linkTop })
+            } else if (linkBottom > viewBottom) {
+                scroller.scrollTo({ top: linkBottom - scroller.clientHeight })
+            }
+            return
         }
-    }, [containerRef, range.start, range.end])
+
+        const scrollerRect = scroller.getBoundingClientRect()
+        const linkRect = activeLink.getBoundingClientRect()
+        const relTop = linkRect.top - scrollerRect.top + scroller.scrollTop
+        const relBottom = relTop + activeLink.offsetHeight
+        const viewTop = scroller.scrollTop
+        const viewBottom = viewTop + scroller.clientHeight
+
+        if (relTop < viewTop) {
+            scroller.scrollTo({ top: relTop })
+        } else if (relBottom > viewBottom) {
+            scroller.scrollTo({ top: relBottom - scroller.clientHeight })
+        }
+    }, [containerRef, scrollContainerRef, range.start, range.end])
 
     return (
         <>
@@ -243,6 +260,7 @@ type FumadocsTocProps = {
     subItemsVisibility?: "auto" | "always"
     /** 为 false 时交由外层容器滚动（如移动端抽屉），避免双层嵌套滚动与固定高度上限 */
     scrollable?: boolean
+    scrollContainerRef?: React.RefObject<HTMLDivElement | null>
 }
 
 export function ArticleTocFumadocs({
@@ -252,6 +270,7 @@ export function ArticleTocFumadocs({
     onItemNavigate,
     subItemsVisibility = "auto",
     scrollable = true,
+    scrollContainerRef,
 }: FumadocsTocProps) {
     const containerRef = React.useRef<HTMLDivElement>(null)
     const ids = React.useMemo(() => items.map((i) => i.id), [items])
@@ -335,6 +354,7 @@ export function ArticleTocFumadocs({
                 {track ? (
                     <TocActiveIndicator
                         containerRef={containerRef}
+                        scrollContainerRef={scrollContainerRef}
                         track={track}
                         range={range}
                         items={visibleItems}
@@ -364,12 +384,6 @@ export function ArticleTocFumadocs({
                         const lowerOffset = next
                             ? getLineOffset(next.depth, minDepth)
                             : lineX
-                        const isExpandedSection =
-                            subItemsVisibility === "auto" &&
-                            item.depth === minDepth &&
-                            getTocTopLevelIndex(items, activeIndex, minDepth) ===
-                                originalIndex &&
-                            tocSectionHasChildren(items, originalIndex, minDepth)
 
                         return (
                             <li key={`${item.id}-${originalIndex}`}>
@@ -379,9 +393,6 @@ export function ArticleTocFumadocs({
                                     data-active={isActive ? "true" : "false"}
                                     aria-current={
                                         activeId === item.id ? "location" : undefined
-                                    }
-                                    aria-expanded={
-                                        isExpandedSection ? true : undefined
                                     }
                                     style={{ paddingInlineStart: `${paddingLeft}px` }}
                                     onClick={(e) => {

@@ -93,9 +93,9 @@ export default function Footer({ variant = "home" }: { variant?: "home" | "page"
                 <ul className="mt-1.5 space-y-0.5 sm:mt-4 sm:space-y-2.5">
                   {SITE_FOOTER_LEGAL.map((item) => (
                     <li key={item.href}>
-                      <Link href={item.href} prefetch={false} className={footerLink}>
+                      <a href={item.href} className={footerLink}>
                         {item.label}
-                      </Link>
+                      </a>
                     </li>
                   ))}
                 </ul>

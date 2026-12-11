@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react"
+import { PageViewBeacon } from "@/components/analytics/page-view-beacon"
 import { TopicPageContent } from "@/components/topic/topic-page-content"
 import type { TagCount } from "@/lib/blog-tags"
 import type { TopicPostItem } from "@/lib/blog-sections"
@@ -9,6 +10,7 @@ type TopicPageShellProps = {
   titleParts?: { en: string; zh: string }
   posts: TopicPostItem[]
   tags: TagCount[]
+  path?: string
 }
 
 function TopicPageTitle({
@@ -36,6 +38,7 @@ export function TopicPageShell({
   titleParts,
   posts,
   tags,
+  path,
 }: TopicPageShellProps) {
   return (
     <div className="mx-auto w-full max-w-3xl pb-16 pt-8 sm:pb-20 sm:pt-12">
@@ -51,6 +54,7 @@ export function TopicPageShell({
       </header>
 
       <TopicPageContent posts={posts} tags={tags} />
+      {path ? <PageViewBeacon path={path} /> : null}
     </div>
   )
 }

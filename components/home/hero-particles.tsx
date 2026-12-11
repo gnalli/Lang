@@ -217,6 +217,7 @@ export function HeroParticles({ reduceMotion }: { reduceMotion: boolean }) {
     const content = hero?.querySelector<HTMLElement>("[data-hero-content]")
     const text = hero?.querySelector<HTMLElement>("[data-hero-text]")
     let visible = false
+    let contextLost = false
     let frame = 0
     let heroHeight = 1
     let heroDocTop = 0
@@ -235,6 +236,9 @@ export function HeroParticles({ reduceMotion }: { reduceMotion: boolean }) {
       const w = container.clientWidth
       const h = container.clientHeight
       if (!w || !h) return
+      const nextDpr = Math.min(window.devicePixelRatio, 2)
+      renderer.setPixelRatio(nextDpr)
+      uniforms.uPixelRatio.value = nextDpr
       renderer.setSize(w, h, false)
       const unit = VIEW_HEIGHT / h
       camera.right = w * unit / 2
@@ -306,7 +310,7 @@ export function HeroParticles({ reduceMotion }: { reduceMotion: boolean }) {
 
     const syncAnimation = () => {
       if (reduceMotion) return
-      if (visible && !document.hidden) {
+      if (visible && !document.hidden && !contextLost) {
         if (!frame) {
           timer.reset()
           frame = requestAnimationFrame(tick)
@@ -354,6 +358,22 @@ export function HeroParticles({ reduceMotion }: { reduceMotion: boolean }) {
     applyTheme()
     resize()
 
+    const onContextLost = (event: Event) => {
+      event.preventDefault()
+      contextLost = true
+      cancelAnimationFrame(frame)
+      frame = 0
+    }
+    const onContextRestored = () => {
+      contextLost = false
+      applyTheme()
+      resize()
+      renderStatic()
+      syncAnimation()
+    }
+    renderer.domElement.addEventListener("webglcontextlost", onContextLost)
+    renderer.domElement.addEventListener("webglcontextrestored", onContextRestored)
+
     if (!reduceMotion) {
       window.addEventListener("pointermove", onPointerMove, { passive: true })
       document.documentElement.addEventListener("pointerleave", onPointerLeave)
@@ -362,6 +382,8 @@ export function HeroParticles({ reduceMotion }: { reduceMotion: boolean }) {
 
     return () => {
       cancelAnimationFrame(frame)
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost)
+      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored)
       document.removeEventListener("visibilitychange", syncAnimation)
       timer.dispose()
       resizeObserver.disconnect()

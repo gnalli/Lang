@@ -1,4 +1,5 @@
 import { allBlogs } from "content-collections"
+import { compareBlogsDesc } from "@/lib/blog-sections"
 import { parseKeywords } from "@/lib/blog-tags"
 import { siteConfig, siteSeoOrigin } from "@/lib/config"
 
@@ -29,9 +30,7 @@ type FeedPost = {
 export function getPostsForFeed(): FeedPost[] {
   const base = getSiteOrigin()
   const authorName = siteConfig.site.author.name
-  const sorted = [...allBlogs].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-  )
+  const sorted = [...allBlogs].sort(compareBlogsDesc)
   return sorted.map((post) => ({
     title: post.title,
     slug: post.slug,
@@ -68,7 +67,7 @@ export function parseFeedDate(isoOrDate: string): Date {
 
 export function latestFeedDate(posts: readonly FeedPost[]): Date {
   const timestamps = posts
-    .map((post) => Date.parse(post.updated ?? post.date))
+    .map((post) => Date.parse(post.updated?.trim() || post.date))
     .filter(Number.isFinite)
   return timestamps.length > 0 ? new Date(Math.max(...timestamps)) : new Date()
 }

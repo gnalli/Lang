@@ -17,7 +17,7 @@ export const siteConfig = {
             name: 'Lang',
             profilePath: '/about',
         },
-        referrer: 'origin-when-cross-origin',
+        referrer: 'strict-origin-when-cross-origin',
         keywords: ['blog'],
         image: siteOgImageUrl,
         icons: {
@@ -63,7 +63,6 @@ export const siteConfig = {
     seo: {
         metadataBase: new URL('https://www.cnlang.net/'),
         alternates: {
-            canonical: '/',
             types: {
                 'application/rss+xml': '/rss.xml',
                 'application/atom+xml': '/atom.xml',
@@ -128,6 +127,14 @@ export function siteAuthors(): { name: string; url: string }[] {
             url: siteAuthorProfileUrl(),
         },
     ]
+}
+
+/** 保留全站 RSS/Atom feed alternates 的同时设置页面级 canonical */
+export function buildPageAlternates(canonical: string) {
+    return {
+        canonical,
+        types: siteConfig.seo.alternates.types,
+    }
 }
 
 /** SEO canonical 站点根（无尾斜杠），与 sitemap / 正文 canonical 一致 */

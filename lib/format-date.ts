@@ -6,12 +6,13 @@ const SHANGHAI_PARTS = new Intl.DateTimeFormat("en-US", {
 })
 
 function extractDateParts(date: string): { year: number; month: number; day: number } | null {
-  const iso = date.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  const iso = date.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/)
   if (iso) {
-    return {
-      year: Number(iso[1]),
-      month: Number(iso[2]),
-      day: Number(iso[3]),
+    const year = Number(iso[1])
+    const month = Number(iso[2])
+    const day = Number(iso[3])
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return { year, month, day }
     }
   }
   const d = new Date(date)

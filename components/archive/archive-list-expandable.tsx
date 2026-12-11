@@ -134,9 +134,12 @@ export function ArchiveListExpandable({ posts }: { posts: ArchivePostItem[] }) {
       {groups.map((group, groupIndex) => (
         <motion.section
           key={`${group.year}-${groupIndex}`}
-          className={cn("relative", groupIndex > 0 && "mt-14 sm:mt-16")}
+          className={cn(
+            "relative motion-reduce:opacity-100! motion-reduce:transform-none!",
+            groupIndex > 0 && "mt-14 sm:mt-16",
+          )}
           aria-labelledby={`archive-year-heading-${group.year}-${groupIndex}`}
-          initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={
             reduceMotion

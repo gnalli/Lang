@@ -28,7 +28,7 @@ export async function GET() {
   const entriesXml = posts
     .map((post) => {
       const pub = toAtomDate(post.date)
-      const upd = toAtomDate(post.updated ?? post.date)
+      const upd = toAtomDate(post.updated?.trim() || post.date)
       const categoriesXml = atomEntryCategoriesXml(post.categories)
       const categoriesBlock = categoriesXml ? `\n${categoriesXml}` : ""
       return `  <entry>

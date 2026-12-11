@@ -3,7 +3,7 @@ import { allBlogs } from "content-collections"
 import { NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
 import { PAGE_VIEW_DEBOUNCE_MINUTES } from "@/lib/analytics-config"
-import { siteConfig } from "@/lib/config"
+import { siteConfig, sitePublicOrigin, siteSeoOrigin } from "@/lib/config"
 import { getSupabaseAdmin } from "@/lib/supabase-auth"
 
 const COOKIE = "blog_vid"
@@ -20,7 +20,7 @@ const ALLOWED_STATIC_PATHS = new Set<string>([
   "/archive",
   "/about",
   ...siteConfig.works
-    .map((work) => work.moreHref)
+    .map((work) => work.moreHref.replace(/\/+$/, ""))
     .filter((href) => href.startsWith("/products/")),
 ])
 
@@ -30,6 +30,33 @@ const bodySchema = z.object({
 })
 
 export async function POST(request: NextRequest) {
+  const contentType = request.headers.get("content-type")?.toLowerCase() ?? ""
+  if (!contentType.includes("application/json")) {
+    return NextResponse.json({ ok: false, reason: "unsupported_media_type" }, { status: 415 })
+  }
+
+  const secFetchSite = request.headers.get("sec-fetch-site")
+  if (
+    secFetchSite &&
+    secFetchSite !== "same-origin" &&
+    secFetchSite !== "same-site" &&
+    secFetchSite !== "none"
+  ) {
+    return NextResponse.json({ ok: false, reason: "cross_site_forbidden" }, { status: 403 })
+  }
+
+  const origin = request.headers.get("origin")
+  if (origin) {
+    const allowedOrigins = new Set([
+      request.nextUrl.origin,
+      sitePublicOrigin(),
+      siteSeoOrigin(),
+    ])
+    if (!allowedOrigins.has(origin)) {
+      return NextResponse.json({ ok: false, reason: "invalid_origin" }, { status: 403 })
+    }
+  }
+
   const supabase = getSupabaseAdmin()
   if (!supabase) {
     return NextResponse.json({ ok: false, reason: "not_configured" }, { status: 503 })

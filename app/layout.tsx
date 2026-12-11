@@ -54,8 +54,8 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <Toaster>
+            <ScrollProgressBar />
             <AnalyticsDrawerOutlet>
-              <ScrollProgressBar />
               <Header />
               {children}
             </AnalyticsDrawerOutlet>

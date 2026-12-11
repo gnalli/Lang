@@ -8,15 +8,25 @@ export type TocItem = {
 }
 
 function stripInlineMarkdown(raw: string): string {
-    return raw
+    const codeSpans: string[] = []
+    const protectedCode = raw.replace(/`+([^`]+)`+/g, (_match, inner: string) => {
+        const token = `\u0000CODE${codeSpans.length}\u0000`
+        codeSpans.push(inner)
+        return token
+    })
+
+    const stripped = protectedCode
         .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
         .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-        .replace(/`([^`]+)`/g, "$1")
         .replace(/(\*\*|__)(.*?)\1/g, "$2")
-        .replace(/(\*|_)(.*?)\1/g, "$2")
+        .replace(/\*([^*]+)\*/g, "$1")
+        .replace(/(^|[^\p{L}\p{N}_])_([^_]+?)_(?=[^\p{L}\p{N}_]|$)/gu, "$1$2")
         .replace(/~~(.*?)~~/g, "$1")
         .replace(/<[^>]+>/g, "")
         .replace(/\\([\\`*_{}[\]()#+\-.!])/g, "$1")
+
+    return stripped
+        .replace(/\u0000CODE(\d+)\u0000/g, (_match, idx: string) => codeSpans[Number(idx)] ?? "")
         .trim()
 }
 
@@ -57,16 +67,22 @@ export function getVisibleTocIndices(
 ): number[] {
     if (items.length === 0) return []
 
+    const firstTopLevel = items.findIndex((item) => item.depth === minDepth)
     const topLevelIndex = getTocTopLevelIndex(items, activeIndex, minDepth)
-    const expandChildren = tocSectionHasChildren(items, topLevelIndex, minDepth)
+    const expandChildren =
+        firstTopLevel !== -1 &&
+        items[topLevelIndex]?.depth === minDepth &&
+        tocSectionHasChildren(items, topLevelIndex, minDepth)
 
     const indices: number[] = []
     for (let i = 0; i < items.length; i++) {
-        if (items[i]!.depth === minDepth) {
-            indices.push(i)
-        } else if (
-            expandChildren &&
-            getTocTopLevelIndex(items, i, minDepth) === topLevelIndex
+        if (
+            items[i]!.depth === minDepth ||
+            firstTopLevel === -1 ||
+            i < firstTopLevel ||
+            i === activeIndex ||
+            (expandChildren &&
+                getTocTopLevelIndex(items, i, minDepth) === topLevelIndex)
         ) {
             indices.push(i)
         }
@@ -82,20 +98,21 @@ export function extractToc(markdown: string): TocItem[] {
     let fenceLen = 0
 
     for (const line of markdown.split(/\r?\n/)) {
-        const trimmed = line.trim()
-        const fenceMatch = /^(`{3,}|~{3,})/.exec(trimmed)
+        const fenceMatch = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
         if (fenceMatch) {
             const marker = fenceMatch[1]!
+            const info = fenceMatch[2] ?? ""
             const char = marker[0] as "`" | "~"
             if (fenceChar === null) {
-                fenceChar = char
-                fenceLen = marker.length
-                continue
-            }
-            if (
+                if (char === "~" || !info.includes("`")) {
+                    fenceChar = char
+                    fenceLen = marker.length
+                    continue
+                }
+            } else if (
                 char === fenceChar &&
                 marker.length >= fenceLen &&
-                trimmed.slice(marker.length).trim() === ""
+                info.trim() === ""
             ) {
                 fenceChar = null
                 fenceLen = 0
@@ -104,7 +121,7 @@ export function extractToc(markdown: string): TocItem[] {
         }
         if (fenceChar !== null) continue
 
-        const m = /^(#{1,6})\s+(.+?)(?:\s+#*)?$/.exec(trimmed)
+        const m = /^ {0,3}(#{1,6})\s+(.+?)(?:\s+#*)?$/.exec(line.trimEnd())
         if (!m) continue
         const depth = m[1]!.length
         const text = stripInlineMarkdown(m[2]!.trim())

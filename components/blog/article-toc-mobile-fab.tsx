@@ -12,6 +12,7 @@ import {
 import { ArticleTocFumadocs } from "@/components/blog/article-toc-fumadocs"
 import type { TocItem } from "@/lib/extract-toc"
 import { formatTocLabel } from "@/lib/extract-toc"
+import { useMounted } from "@/lib/use-mounted"
 import { cn } from "@/lib/utils"
 
 const DRAWER_TITLE = "本页目录"
@@ -54,16 +55,15 @@ function measureTocDrawerWidthPx(items: TocItem[]): number {
   return Math.min(Math.max(Math.ceil(raw), MIN_PX), maxCap)
 }
 
-function useTocDrawerWidth(items: TocItem[], enabled: boolean) {
+function useTocDrawerWidth(items: TocItem[]) {
   const [widthPx, setWidthPx] = React.useState(MIN_PX)
 
   React.useLayoutEffect(() => {
-    if (!enabled) return
     const update = () => setWidthPx(measureTocDrawerWidthPx(items))
     update()
     window.addEventListener("resize", update)
     return () => window.removeEventListener("resize", update)
-  }, [items, enabled])
+  }, [items])
 
   return widthPx
 }
@@ -71,8 +71,21 @@ function useTocDrawerWidth(items: TocItem[], enabled: boolean) {
 export function ArticleTocMobileFab({ items }: { items: TocItem[] }) {
   const [open, setOpen] = React.useState(false)
   const [navigating, setNavigating] = React.useState(false)
+  const mounted = useMounted()
   const pendingHeading = React.useRef<string | null>(null)
-  const drawerWidthPx = useTocDrawerWidth(items, open)
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null)
+  const drawerWidthPx = useTocDrawerWidth(items)
+
+  React.useEffect(() => {
+    if (!open) return
+    const mq = window.matchMedia("(min-width: 1024px)")
+    const closeIfDesktop = () => {
+      if (mq.matches) setOpen(false)
+    }
+    closeIfDesktop()
+    mq.addEventListener("change", closeIfDesktop)
+    return () => mq.removeEventListener("change", closeIfDesktop)
+  }, [open])
 
   if (items.length === 0) {
     return null
@@ -87,6 +100,7 @@ export function ArticleTocMobileFab({ items }: { items: TocItem[] }) {
     >
       <div className="pr-[env(safe-area-inset-right,0px)]">
         <Drawer
+          container={mounted ? document.body : undefined}
           swipeDirection="right"
           open={open}
           onOpenChange={setOpen}
@@ -139,11 +153,15 @@ export function ArticleTocMobileFab({ items }: { items: TocItem[] }) {
             <DrawerHeader className="shrink-0 border-b border-border/50 px-4 pb-3 pt-2 text-left">
               <DrawerTitle>{DRAWER_TITLE}</DrawerTitle>
             </DrawerHeader>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-6 pt-2">
+            <div
+              ref={scrollContainerRef}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-6 pt-2"
+            >
               <ArticleTocFumadocs
                 items={items}
                 subItemsVisibility="always"
                 scrollable={false}
+                scrollContainerRef={scrollContainerRef}
                 onItemNavigate={(id) => {
                   pendingHeading.current = id
                   setNavigating(true)

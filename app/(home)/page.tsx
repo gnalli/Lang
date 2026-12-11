@@ -5,13 +5,14 @@ import { HomeRecentPosts } from "@/components/home/home-recent-posts"
 import { HomeShelf, type HomeSectionCard } from "@/components/home/home-shelf"
 import { ParticleScroll } from "@/components/home/particle-scroll"
 import { parseKeywords } from "@/lib/blog-tags"
-import { BLOG_SECTIONS, resolveBlogCategory } from "@/lib/blog-sections"
+import { BLOG_SECTIONS, compareBlogsDesc, resolveBlogCategory } from "@/lib/blog-sections"
 import { PageViewBeacon } from "@/components/analytics/page-view-beacon"
 import { WebsiteJsonLd } from "@/components/seo/website-json-ld"
-import { siteConfig } from "@/lib/config"
+import { buildPageAlternates, siteConfig } from "@/lib/config"
 
 export const metadata: Metadata = {
   description: siteConfig.site.description,
+  alternates: buildPageAlternates("/"),
   openGraph: {
     type: "website",
     url: "/",
@@ -24,9 +25,7 @@ export const metadata: Metadata = {
 }
 
 export default async function HomePage() {
-  const sorted = [...allBlogs].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-  )
+  const sorted = [...allBlogs].sort(compareBlogsDesc)
   const sections: HomeSectionCard[] = (["ai", "ops", "notes"] as const).map((category) => {
     const section = BLOG_SECTIONS[category]
     const posts = sorted.filter((blog) => resolveBlogCategory(blog.category) === category)

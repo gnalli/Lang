@@ -12,11 +12,7 @@ export type SearchIndexDoc = {
 
 const TOKEN_SEGMENT_RE = /\p{Script=Han}+|[a-zA-Z0-9]+/gu
 
-/**
- * 英文/数字按词切分；连续汉字切为 2-gram（并补尾字以配合 prefix 检索单字），
- * 使中文标题、摘要与正文中的任意词组均可被 MiniSearch 命中。
- */
-export function tokenizeSearchText(text: string): string[] {
+function tokenizeHanSegments(text: string, includeTrailingSingle: boolean): string[] {
     const tokens: string[] = []
     for (const match of text.matchAll(TOKEN_SEGMENT_RE)) {
         const seg = match[0]
@@ -29,13 +25,29 @@ export function tokenizeSearchText(text: string): string[] {
                 for (let i = 0; i < chars.length - 1; i++) {
                     tokens.push(chars[i]! + chars[i + 1]!)
                 }
-                tokens.push(chars[chars.length - 1]!)
+                if (includeTrailingSingle) {
+                    tokens.push(chars[chars.length - 1]!)
+                }
             }
         } else {
             tokens.push(seg)
         }
     }
     return tokens
+}
+
+/**
+ * 构建索引分词：英文/数字按词切分；连续汉字切为 2-gram 并补尾字，配合单字前缀匹配。
+ */
+export function tokenizeSearchText(text: string): string[] {
+    return tokenizeHanSegments(text, true)
+}
+
+/**
+ * 查询分词：仅在单字查询时输出单字，多字词组仅切 2-gram，避免尾字污染匹配无关文章。
+ */
+export function tokenizeSearchQuery(text: string): string[] {
+    return tokenizeHanSegments(text, false)
 }
 
 /** MiniSearch 配置（服务端 export / 客户端 loadJSON 须完全一致） */
@@ -45,6 +57,7 @@ export const MINI_SEARCH_INDEX_OPTIONS: Options<SearchIndexDoc> = {
     storeFields: ["slug", "title", "summary"],
     tokenize: tokenizeSearchText,
     searchOptions: {
+        tokenize: tokenizeSearchQuery,
         prefix: true,
         fuzzy: 0.2,
     },

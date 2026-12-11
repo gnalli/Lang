@@ -525,7 +525,7 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  const maxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number
+  const maxTexture = (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 4096
 
   let snapshotReady = false
   let contentW = 1
@@ -713,6 +713,10 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
   }
 
   const render = (dt: number) => {
+    if (gl.isContextLost()) {
+      setMask(null)
+      return false
+    }
     const w = viewW
     const h = viewH
     const maxScroll = document.documentElement.scrollHeight - window.innerHeight
@@ -852,7 +856,15 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
     settleUntil = performance.now() + 400
     scheduleSnapshot(400)
   }
+  const onContextLost = (event: Event) => {
+    event.preventDefault()
+    cancelAnimationFrame(raf)
+    raf = 0
+    running = false
+    setMask(null)
+  }
   content.addEventListener("pointerleave", onPointerLeave)
+  output.addEventListener("webglcontextlost", onContextLost)
 
   const syncScrollState = () => {
     const scrollY = window.scrollY
@@ -935,6 +947,7 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
     window.removeEventListener("resize", onResize)
     document.removeEventListener("visibilitychange", onVisibility)
     content.removeEventListener("pointerleave", onPointerLeave)
+    output.removeEventListener("webglcontextlost", onContextLost)
     resizeObserver.disconnect()
     mutationObserver.disconnect()
     themeObserver.disconnect()

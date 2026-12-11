@@ -1,24 +1,85 @@
 "use client"
 
-import type * as React from "react"
-import { DrawerOutlet } from "@ui-sdk/react/drawer"
-import { useReducedMotion } from "motion/react"
+import * as React from "react"
+import dynamic from "next/dynamic"
+import { XIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer"
 import { analyticsDrawerController } from "@/lib/analytics-drawer-controller"
+import { cn } from "@/lib/utils"
+
+const HeaderAnalyticsDrawerBody = dynamic(
+  () =>
+    import("@/components/header/header-analytics-drawer").then(
+      (m) => m.HeaderAnalyticsDrawerBody,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex flex-1 items-center justify-center text-xs text-muted-foreground">
+        加载中…
+      </div>
+    ),
+  },
+)
 
 export function AnalyticsDrawerOutlet({ children }: { children: React.ReactNode }) {
-  const reduceMotion = useReducedMotion()
+  const [open, setOpen] = React.useState(false)
+  const [hasOpened, setHasOpened] = React.useState(false)
 
   return (
-    <DrawerOutlet
-      controller={analyticsDrawerController}
-      keyframes={
-        reduceMotion
-          ? undefined
-          : { scale: [1, 0.96], borderRadius: ["0px", "20px"] }
-      }
-      className="flex min-h-dvh origin-top flex-col bg-background data-open:overflow-hidden data-open:shadow-2xl data-open:ring-1 data-open:ring-border/60"
-    >
+    <>
       {children}
-    </DrawerOutlet>
+      <Drawer
+        controller={analyticsDrawerController}
+        swipeDirection="down"
+        showSwipeHandle
+        onOpenChange={(nextOpen) => {
+          setOpen(nextOpen)
+          if (nextOpen) {
+            setHasOpened(true)
+          }
+        }}
+      >
+        <DrawerContent
+          overlayClassName="bg-foreground/15 backdrop-blur-none"
+          className={cn(
+            "mx-auto h-[min(32rem,calc(100dvh-var(--site-header-height)))] w-[calc(100%-1.5rem)] max-w-none",
+            "rounded-t-3xl rounded-b-none border border-b-0 border-border bg-popover shadow-lg",
+            "[--drawer-inset:0px] [--drawer-content-max-height:calc(100dvh-var(--site-header-height))]",
+            "pb-[env(safe-area-inset-bottom,0px)]",
+          )}
+        >
+          <DrawerHeader className="relative shrink-0 px-10 pt-1 text-center md:text-center">
+            <DrawerTitle className="text-sm font-semibold tracking-tight text-foreground">
+              全站访问趋势
+            </DrawerTitle>
+            <DrawerDescription className="text-xs text-muted-foreground">
+              近 14 日全站 PV / UV 访问趋势
+            </DrawerDescription>
+            <DrawerClose
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="absolute top-1 right-3 text-muted-foreground hover:text-foreground"
+                  aria-label="关闭全站访问趋势"
+                />
+              }
+            >
+              <XIcon aria-hidden />
+            </DrawerClose>
+          </DrawerHeader>
+          {hasOpened ? <HeaderAnalyticsDrawerBody open={open} /> : null}
+        </DrawerContent>
+      </Drawer>
+    </>
   )
 }

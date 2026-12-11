@@ -10,5 +10,5 @@ export const metadata = buildTopicMetadata("notes")
 export default function NotesPage() {
   const { posts, tags } = buildTopicPageData(allBlogs, "notes")
 
-  return <TopicPageShell icon={NotebookPen} title={section.title} posts={posts} tags={tags} />
+  return <TopicPageShell icon={NotebookPen} title={section.title} posts={posts} tags={tags} path={section.href} />
 }

@@ -26,7 +26,7 @@ Chinese personal technical blog (Next.js App Router + MDX static generation). If
 - `npm run lint` — ESLint check
 - `npm run build` — Production build and prerender all posts
 - `npm run format` — Prettier format (`**/*.{ts,tsx}`)
-- `npm run analyze` — Bundle size analysis (`ANALYZE=true next build`)
+- `npm run analyze` — Bundle size analysis (`ANALYZE=true next build --webpack`)
 
 ## Testing
 

@@ -1,10 +1,17 @@
-/** 从 frontmatter 的 keywords 解析标签（支持英文逗号、中文逗号、分号、顿号、竖线） */
+/** 从 frontmatter 的 keywords 解析标签（支持英文逗号、中文逗号、分号、顿号、竖线，按大小写不敏感去重） */
 export function parseKeywords(raw: string | undefined | null): string[] {
     if (!raw || typeof raw !== "string") return []
-    return raw
-        .split(/[,，;；、|]/)
-        .map((s) => s.trim())
-        .filter(Boolean)
+    const seen = new Set<string>()
+    const result: string[] = []
+    for (const part of raw.split(/[,，;；、|]/)) {
+        const trimmed = part.trim()
+        if (!trimmed) continue
+        const key = trimmed.toLowerCase()
+        if (seen.has(key)) continue
+        seen.add(key)
+        result.push(trimmed)
+    }
+    return result
 }
 
 type BlogLike = { keywords?: string | null }

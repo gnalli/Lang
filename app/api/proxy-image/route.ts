@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { isProxyableImageUrl } from "@/lib/proxied-image-src"
 
 const imageTypes = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"])
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024
 
 /**
  * 服务端代拉 CDN 图片，浏览器只访问本站同源 URL，不触发对 R2 的跨域/CORS。
@@ -28,13 +29,22 @@ export async function GET(req: NextRequest) {
 
     if (!upstream.ok) {
         await upstream.body?.cancel()
-        return new NextResponse(null, { status: upstream.status })
+        return new NextResponse(null, { status: upstream.status === 404 ? 404 : 502 })
     }
 
     const contentType = upstream.headers.get("content-type")?.split(";")[0].trim().toLowerCase()
     if (!contentType || !imageTypes.has(contentType)) {
         await upstream.body?.cancel()
         return new NextResponse(null, { status: 415 })
+    }
+
+    const contentLengthHeader = upstream.headers.get("content-length")
+    if (contentLengthHeader !== null) {
+        const contentLength = Number(contentLengthHeader)
+        if (Number.isFinite(contentLength) && contentLength > MAX_IMAGE_BYTES) {
+            await upstream.body?.cancel()
+            return new NextResponse(null, { status: 413 })
+        }
     }
 
     return new NextResponse(upstream.body, {

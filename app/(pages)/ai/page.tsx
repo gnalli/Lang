@@ -17,6 +17,7 @@ export default function AiPage() {
       titleParts={section.titleParts}
       posts={posts}
       tags={tags}
+      path={section.href}
     />
   )
 }

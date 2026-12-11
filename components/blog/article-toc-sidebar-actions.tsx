@@ -55,6 +55,7 @@ function TocActionButton({
                 {children}
             </Button>
             <span
+                aria-hidden="true"
                 className={cn(
                     "pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[0.625rem] leading-none text-muted-foreground",
                     "opacity-0 transition-opacity duration-200 ease-out",
@@ -105,9 +106,11 @@ function DonateQrSlot({
 function TocDonateButton() {
     const { message, wechatImage, alipayImage } = siteConfig.donate
     const [open, setOpen] = React.useState(false)
+    const [hovered, setHovered] = React.useState(false)
+    const [hoverSuppressed, setHoverSuppressed] = React.useState(false)
     const [placeBelow, setPlaceBelow] = React.useState(false)
     const rootRef = React.useRef<HTMLDivElement>(null)
-    const buttonRef = React.useRef<HTMLButtonElement>(null)
+    const visible = open || (hovered && !hoverSuppressed)
 
     const updatePlacement = React.useCallback(() => {
         const rect = rootRef.current?.getBoundingClientRect()
@@ -116,16 +119,18 @@ function TocDonateButton() {
     }, [])
 
     React.useEffect(() => {
-        if (!open) return
+        if (!visible) return
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") {
                 setOpen(false)
-                buttonRef.current?.blur()
+                setHoverSuppressed(true)
             }
         }
         const onPointerDown = (event: PointerEvent) => {
             if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
                 setOpen(false)
+                setHovered(false)
+                setHoverSuppressed(false)
             }
         }
         document.addEventListener("keydown", onKeyDown)
@@ -134,49 +139,63 @@ function TocDonateButton() {
             document.removeEventListener("keydown", onKeyDown)
             document.removeEventListener("pointerdown", onPointerDown)
         }
-    }, [open])
+    }, [visible])
 
     return (
         <div
             ref={rootRef}
-            className="group/donate relative flex flex-col items-center"
-            onPointerEnter={updatePlacement}
+            className="relative flex flex-col items-center"
+            onPointerEnter={(event) => {
+                updatePlacement()
+                if (event.pointerType === "mouse") {
+                    setHoverSuppressed(false)
+                    setHovered(true)
+                }
+            }}
+            onPointerLeave={(event) => {
+                if (event.pointerType === "mouse") {
+                    setHovered(false)
+                    setHoverSuppressed(false)
+                }
+            }}
         >
             <Button
-                ref={buttonRef}
                 type="button"
                 variant="ghost"
                 size="icon-sm"
                 className="text-muted-foreground hover:text-foreground"
                 aria-label="打赏"
-                aria-expanded={open}
+                aria-expanded={visible}
                 onClick={() => {
                     updatePlacement()
-                    setOpen((prev) => {
-                        if (prev) buttonRef.current?.blur()
-                        return !prev
-                    })
+                    if (open) {
+                        setOpen(false)
+                        setHoverSuppressed(true)
+                    } else {
+                        setHoverSuppressed(false)
+                        setOpen(true)
+                    }
                 }}
             >
                 <Gift className="size-3.5 shrink-0" aria-hidden />
             </Button>
             <span
+                aria-hidden="true"
                 className={cn(
                     "pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[0.625rem] leading-none text-muted-foreground",
                     "opacity-0 transition-opacity duration-200 ease-out",
-                    "group-hover/donate:opacity-100",
-                    open && "opacity-100",
+                    visible && "opacity-100",
                 )}
             >
                 好活当赏
             </span>
             <div
+                aria-hidden={!visible}
                 className={cn(
                     "pointer-events-none absolute right-0 z-50 w-[min(21rem,calc(100vw-2rem))]",
                     placeBelow ? "top-full pt-2" : "bottom-full pb-2",
                     "opacity-0 transition-opacity duration-200 ease-out",
-                    "group-hover/donate:pointer-events-auto group-hover/donate:opacity-100",
-                    open && "pointer-events-auto opacity-100",
+                    visible && "pointer-events-auto opacity-100",
                 )}
             >
                 <div className="overflow-hidden rounded-xl border border-border/70 bg-card px-4 pb-4 pt-3 shadow-lg">
@@ -219,9 +238,12 @@ export function ArticleTocSidebarActions({ slug, className }: Props) {
     }, [])
 
     const scrollToTop = React.useCallback(() => {
-        document.getElementById("blog-post-top")?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
+        const prefersReducedMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+        ).matches
+        window.scrollTo({
+            top: 0,
+            behavior: prefersReducedMotion ? "auto" : "smooth",
         })
     }, [])
 

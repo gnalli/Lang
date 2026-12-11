@@ -1,17 +1,9 @@
-import { unstable_cache } from "next/cache"
 import { buildSearchIndexExport } from "@/lib/build-search-index"
 
-const getCachedSearchIndex = unstable_cache(
-    async () => buildSearchIndexExport(),
-    ["blog-search-index"],
-    { revalidate: 3600 },
-)
+export const dynamic = "force-static"
 
 export async function GET() {
-    const index =
-        process.env.NODE_ENV === "development"
-            ? buildSearchIndexExport()
-            : await getCachedSearchIndex()
+    const index = buildSearchIndexExport()
 
     return Response.json(
         { index },
