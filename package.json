@@ -11,7 +11,7 @@
     "postinstall": "patch-package",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@giscus/react": "^3.1.0",

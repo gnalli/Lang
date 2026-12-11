@@ -22,7 +22,7 @@ Chinese personal technical blog (Next.js App Router + MDX static generation). If
 ## Commands
 
 - `npm run dev` — Start local dev server (`next dev --turbopack`)
-- `npm run typecheck` — TypeScript check (`tsc --noEmit`)
+- `npm run typecheck` — TypeScript check (`next typegen && tsc --noEmit`)
 - `npm run lint` — ESLint check
 - `npm run build` — Production build and prerender all posts
 - `npm run format` — Prettier format (`**/*.{ts,tsx}`)
