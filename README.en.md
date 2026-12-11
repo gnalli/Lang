@@ -2,14 +2,14 @@
 
 > [中文](./README.md) | **English**
 
-Personal technical blog built with Next.js 16 (App Router), React 19, Content Collections, Tailwind CSS v4, and shadcn/ui (`--base ui-sdk`). Local Markdown posts compile into static pages at build time with full-text search, a multi-page command palette, WebGL particle effects, and optional Supabase analytics.
+Personal technical blog built with Next.js 16 (App Router), React 19, Content Collections, Tailwind CSS v4, and shadcn/ui (`--base ui-sdk`). Local Markdown posts compile into static pages at build time with full-text search, a command palette, WebGL particle effects, and optional Supabase analytics.
 
 ## Features
 
 - **Dual-Surface Reading & Motion**: Alternating light/ink bands on the home page, a lazily loaded Three.js particle hero, and a native WebGL2 scroll-reveal shader (`ParticleScroll`).
 - **Full MDX Pipeline**: Content Collections with Zod frontmatter validation, Shiki (`rehype-pretty-code`) syntax highlighting, heading slugs, GFM tables, code copy buttons with toast feedback, and a native top-layer image lightbox.
 - **Fumadocs-Style TOC & Sidebar**: Progressive heading expansion on scroll for desktop, an auto-measured drawer for mobile, plus scroll-to-top, raw Markdown copy, and a donation popover in the sidebar.
-- **Multi-Page Command Palette & Trends Drawer**: Full-text search powered by MiniSearch and `@ui-sdk/react/command` (`⌘K` / `Ctrl+K`) with nested "Switch Theme" and "Jump to Section" pages, a 14-day PV/UV trends drawer (`⌘.` / `Ctrl+.`) with iOS-style `DrawerOutlet` backdrop scaling, and top-layer `Toast` notifications.
+- **Command Palette & Trends Drawer**: Full-text search powered by MiniSearch and `@ui-sdk/react/command` (`⌘K` / `Ctrl+K`) with a quick action to open the 14-day PV/UV trends drawer (`⌘.` / `Ctrl+.`) featuring iOS-style `DrawerOutlet` backdrop scaling, plus top-layer `Toast` notifications.
 - **Routes, SEO & Comments**: Dedicated routes for Ops (`/ops`), AI (`/ai`), Notes (`/notes`), Archive (`/archive`), About (`/about`), blog posts (`/blog/[slug]`), and internal product showcases (`/products/[slug]`), alongside RSS/Atom feeds, Sitemap, Manifest, JSON-LD, and paired light/dark Giscus themes.
 
 ## Installation

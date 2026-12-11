@@ -2,14 +2,14 @@
 
 > **中文** | [English](./README.en.md)
 
-基于 Next.js 16（App Router）、React 19、Content Collections、Tailwind CSS v4 与 shadcn/ui（`--base ui-sdk`）构建的中文个人技术博客。本地 Markdown 文章在构建期编译为静态页面，支持全文搜索、多级命令面板、WebGL 粒子动效与可选的 Supabase 阅读统计。
+基于 Next.js 16（App Router）、React 19、Content Collections、Tailwind CSS v4 与 shadcn/ui（`--base ui-sdk`）构建的中文个人技术博客。本地 Markdown 文章在构建期编译为静态页面，支持全文搜索、命令面板、WebGL 粒子动效与可选的 Supabase 阅读统计。
 
 ## 功能特性
 
 - **双底色阅读体验与动效**：首页双底色交替布局、按需懒加载的 Three.js 粒子 Hero，以及原生 WebGL2 滚动沙化特效（`ParticleScroll`）。
 - **完整博文流水线**：基于 Content Collections 与 Zod 校验的 Markdown/MDX 编译，内置 Shiki（`rehype-pretty-code`）高亮、标题锚点、GFM 表格、代码块复制与图片原生灯箱预览。
 - **Fumadocs 风格目录与侧栏**：桌面端随滚动渐进展开子标题，移动端提供自适应宽度抽屉（`Drawer`）；侧栏集成回到顶部、复制 Markdown 原文与打赏弹层。
-- **多级命令面板与趋势抽屉**：基于 MiniSearch 与 `@ui-sdk/react/command` 的站内全文检索（`⌘K` / `Ctrl+K`），内置「切换主题」与「直达栏目」二级子页；近 14 日全站 PV/UV 趋势抽屉（`⌘.` / `Ctrl+.`）支持 `DrawerOutlet` 背景联动缩放；全站配备原生 Top Layer `Toast` 提示。
+- **命令面板与趋势抽屉**：基于 MiniSearch 与 `@ui-sdk/react/command` 的站内全文检索（`⌘K` / `Ctrl+K`），支持快捷打开近 14 日全站 PV/UV 趋势抽屉（`⌘.` / `Ctrl+.`）及 `DrawerOutlet` 背景联动缩放；全站配备原生 Top Layer `Toast` 提示。
 - **路由、SEO 与评论**：涵盖运维（`/ops`）、AI（`/ai`）、随记（`/notes`）、归档（`/archive`）、关于（`/about`）、博文详情（`/blog/[slug]`）与站内作品详情（`/products/[slug]`），自动生成 RSS/Atom、Sitemap、Manifest 与 JSON-LD，集成自定义双色主题的 Giscus 评论。
 
 ## 安装与启动

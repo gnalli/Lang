@@ -107,12 +107,6 @@ function CommandList({
   )
 }
 
-function CommandPage(
-  props: React.ComponentProps<typeof CommandPrimitive.CommandPage>
-) {
-  return <CommandPrimitive.CommandPage {...props} />
-}
-
 function CommandEmpty({
   className,
   ...props
@@ -213,7 +207,6 @@ export {
   CommandDialog,
   CommandInput,
   CommandList,
-  CommandPage,
   CommandEmpty,
   CommandGroup,
   CommandItem,
