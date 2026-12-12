@@ -5,16 +5,26 @@ import { useEffect, useRef, type ReactNode } from "react"
 function syncSettled(root: HTMLElement) {
   const host = root.closest<HTMLElement>("[data-particle-host]")
   const reveal = host?.getAttribute("data-particle-reveal")
-  const hostTop = host?.getBoundingClientRect().top ?? 0
-  const line =
-    reveal == null || reveal === "full"
-      ? Number.POSITIVE_INFINITY
-      : hostTop + Number(reveal)
+  const links = root.querySelectorAll<HTMLElement>("[data-settle-lift]")
 
-  for (const link of root.querySelectorAll<HTMLElement>("[data-settle-lift]")) {
-    const settled = link.getBoundingClientRect().bottom <= line + 0.5
-    if (settled) link.setAttribute("data-settled", "")
-    else link.removeAttribute("data-settled")
+  if (reveal == null || reveal === "full") {
+    for (const link of links) {
+      if (!link.hasAttribute("data-settled")) link.setAttribute("data-settled", "")
+    }
+    return
+  }
+
+  const hostTop = host?.getBoundingClientRect().top ?? 0
+  const line = hostTop + Number(reveal)
+  const states = Array.from(links, (link) => ({
+    link,
+    settled: link.getBoundingClientRect().bottom <= line + 0.5,
+  }))
+
+  for (const { link, settled } of states) {
+    const hasAttr = link.hasAttribute("data-settled")
+    if (settled && !hasAttr) link.setAttribute("data-settled", "")
+    else if (!settled && hasAttr) link.removeAttribute("data-settled")
   }
 }
 

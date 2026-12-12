@@ -25,36 +25,46 @@ export function HeaderSearch() {
     openRef.current = open
   }, [open])
 
+  const setPaletteOpen = React.useCallback((next: boolean) => {
+    openRef.current = next
+    setOpen(next)
+  }, [])
+
   const preload = React.useCallback(() => {
     void import("./header-command-dialog")
       .then((m) => m.preloadSearchEngine())
       .catch(() => {})
   }, [])
 
-  const openPalette = React.useCallback((origin?: HTMLElement) => {
-    if (openRef.current) return
-    returnFocus.current =
-      origin ??
-      (document.activeElement instanceof HTMLElement ? document.activeElement : null)
-    pendingAnalyticsRef.current = false
-    setSuppressFinalFocus(false)
-    setPaletteMounted(true)
-    setOpen(true)
-  }, [])
+  const openPalette = React.useCallback(
+    (origin?: HTMLElement) => {
+      if (openRef.current) return
+      const activeEl =
+        origin ??
+        (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+      returnFocus.current =
+        activeEl && !activeEl.closest('[data-slot="drawer-content"]') ? activeEl : null
+      pendingAnalyticsRef.current = false
+      setSuppressFinalFocus(false)
+      setPaletteMounted(true)
+      setPaletteOpen(true)
+    },
+    [setPaletteOpen],
+  )
 
   const openAnalyticsFromPalette = React.useCallback(() => {
     returnFocus.current = null
     setSuppressFinalFocus(true)
     pendingAnalyticsRef.current = true
-    setOpen(false)
-  }, [])
+    setPaletteOpen(false)
+  }, [setPaletteOpen])
 
   const handlePaletteNavigate = React.useCallback(() => {
     returnFocus.current = null
     setSuppressFinalFocus(true)
     pendingAnalyticsRef.current = false
-    setOpen(false)
-  }, [])
+    setPaletteOpen(false)
+  }, [setPaletteOpen])
 
   const handlePaletteAfterClose = React.useCallback(() => {
     setSuppressFinalFocus(false)
@@ -91,7 +101,7 @@ export function HeaderSearch() {
       if (isK) {
         analyticsDrawerController.close()
         if (openRef.current) {
-          setOpen(false)
+          setPaletteOpen(false)
         } else {
           openPalette()
         }
@@ -108,7 +118,7 @@ export function HeaderSearch() {
 
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [openPalette, openAnalyticsFromPalette])
+  }, [openPalette, openAnalyticsFromPalette, setPaletteOpen])
 
   return (
     <>
@@ -129,7 +139,7 @@ export function HeaderSearch() {
       {paletteMounted ? (
         <HeaderCommandDialog
           open={open}
-          onOpenChange={setOpen}
+          onOpenChange={setPaletteOpen}
           onOpenAnalytics={openAnalyticsFromPalette}
           onBeforeNavigate={handlePaletteNavigate}
           onAfterClose={handlePaletteAfterClose}

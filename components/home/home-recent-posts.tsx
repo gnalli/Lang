@@ -89,6 +89,7 @@ export function HomeRecentPosts({ posts }: { posts: RecentPostItem[] }) {
   const [activeIndex, setActiveIndex] = React.useState<number | null>(null)
   const activePost = activeIndex === null ? null : items[activeIndex]
   const listRef = React.useRef<HTMLUListElement>(null)
+  const hoverMqlRef = React.useRef<MediaQueryList | null>(null)
 
   const activateRow = React.useCallback((row: HTMLElement) => {
     if (!rowPastReveal(row)) {
@@ -100,17 +101,21 @@ export function HomeRecentPosts({ posts }: { posts: RecentPostItem[] }) {
     setActiveIndex(index)
   }, [])
 
-  const syncHover = React.useCallback(() => {
-    const root = listRef.current
-    const canHover =
-      typeof window !== "undefined" &&
-      window.matchMedia("(hover: hover) and (pointer: fine)").matches
-    const row =
-      root?.querySelector<HTMLElement>("a:focus-visible") ??
-      (canHover ? root?.querySelector<HTMLElement>("a:hover") : null)
-    if (row) activateRow(row)
-    else setActiveIndex(null)
-  }, [activateRow])
+  const syncHover = React.useCallback(
+    (allowHover = true) => {
+      const root = listRef.current
+      if (!hoverMqlRef.current && typeof window !== "undefined") {
+        hoverMqlRef.current = window.matchMedia("(hover: hover) and (pointer: fine)")
+      }
+      const canHover = allowHover && (hoverMqlRef.current?.matches ?? false)
+      const row =
+        root?.querySelector<HTMLElement>("a:focus-visible") ??
+        (canHover ? root?.querySelector<HTMLElement>("a:hover") : null)
+      if (row) activateRow(row)
+      else setActiveIndex(null)
+    },
+    [activateRow],
+  )
 
   React.useEffect(() => {
     const root = listRef.current
@@ -187,7 +192,13 @@ export function HomeRecentPosts({ posts }: { posts: RecentPostItem[] }) {
         </div>
 
         <div className="min-w-0 md:col-start-2 md:row-start-2">
-          <ul onPointerLeave={syncHover} onBlur={() => queueMicrotask(syncHover)} ref={listRef} role="list" className="md:mt-0">
+          <ul
+            onPointerLeave={() => syncHover(false)}
+            onBlur={() => queueMicrotask(() => syncHover())}
+            ref={listRef}
+            role="list"
+            className="md:mt-0"
+          >
             {items.map((post, index) => (
               <PostRow
                 key={post.slug}

@@ -482,50 +482,75 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
   if (!gl) return null
 
   const compile = (type: number, text: string) => {
-    const shader = gl.createShader(type)!
+    const shader = gl.createShader(type)
+    if (!shader) return null
     gl.shaderSource(shader, text)
     gl.compileShader(shader)
     return shader
   }
-  const vert = compile(gl.VERTEX_SHADER, POINT_VERT)
-  const frag = compile(gl.FRAGMENT_SHADER, POINT_FRAG)
-  const program = gl.createProgram()!
-  gl.attachShader(program, vert)
-  gl.attachShader(program, frag)
-  gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.error(
-      "ParticleScroll shader:",
-      gl.getProgramInfoLog(program),
-      gl.getShaderInfoLog(vert),
-      gl.getShaderInfoLog(frag),
-    )
-    gl.deleteProgram(program)
-    gl.deleteShader(vert)
-    gl.deleteShader(frag)
-    return null
-  }
-  const u: Record<string, WebGLUniformLocation | null> = {}
-  const uniformCount = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number
-  for (let i = 0; i < uniformCount; i++) {
-    const info = gl.getActiveUniform(program, i)!
-    u[info.name] = gl.getUniformLocation(program, info.name)
-  }
-  const vao = gl.createVertexArray()
 
-  const contentTex = gl.createTexture()
-  gl.bindTexture(gl.TEXTURE_2D, contentTex)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  const rowTex = gl.createTexture()
-  gl.bindTexture(gl.TEXTURE_2D, rowTex)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  const maxTexture = (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 4096
+  type GlResources = {
+    program: WebGLProgram
+    vert: WebGLShader
+    frag: WebGLShader
+    vao: WebGLVertexArrayObject | null
+    contentTex: WebGLTexture | null
+    rowTex: WebGLTexture | null
+    u: Record<string, WebGLUniformLocation | null>
+    maxTexture: number
+  }
+
+  const initResources = (): GlResources | null => {
+    if (gl.isContextLost()) return null
+    const vert = compile(gl.VERTEX_SHADER, POINT_VERT)
+    const frag = compile(gl.FRAGMENT_SHADER, POINT_FRAG)
+    const program = gl.createProgram()
+    if (!vert || !frag || !program) {
+      if (program) gl.deleteProgram(program)
+      if (vert) gl.deleteShader(vert)
+      if (frag) gl.deleteShader(frag)
+      return null
+    }
+    gl.attachShader(program, vert)
+    gl.attachShader(program, frag)
+    gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.error(
+        "ParticleScroll shader:",
+        gl.getProgramInfoLog(program),
+        gl.getShaderInfoLog(vert),
+        gl.getShaderInfoLog(frag),
+      )
+      gl.deleteProgram(program)
+      gl.deleteShader(vert)
+      gl.deleteShader(frag)
+      return null
+    }
+    const u: Record<string, WebGLUniformLocation | null> = {}
+    const uniformCount = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number
+    for (let i = 0; i < uniformCount; i++) {
+      const info = gl.getActiveUniform(program, i)
+      if (info) u[info.name] = gl.getUniformLocation(program, info.name)
+    }
+    const vao = gl.createVertexArray()
+    const contentTex = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, contentTex)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    const rowTex = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, rowTex)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    const maxTexture = (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 4096
+    return { program, vert, frag, vao, contentTex, rowTex, u, maxTexture }
+  }
+
+  let res = initResources()
+  if (!res) return null
 
   let snapshotReady = false
   let contentW = 1
@@ -575,7 +600,10 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
   }
 
   const snapshot = (immediate = false) => {
-    if (destroyed) return
+    if (destroyed || gl.isContextLost() || !res) {
+      if (!destroyed) capturePending = true
+      return
+    }
     if (!near || !fontsReady) {
       capturePending = true
       return
@@ -587,8 +615,12 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
       return
     }
     const rect = content.getBoundingClientRect()
-    const nextW = Math.max(1, rect.width)
-    const nextH = Math.max(1, rect.height)
+    if (rect.width < 1 || rect.height < 1) {
+      capturePending = true
+      return
+    }
+    const nextW = rect.width
+    const nextH = rect.height
     const sameSize = snapshotReady && Math.abs(nextW - contentW) < 1 && Math.abs(nextH - contentH) < 1
     if (!immediate && sameSize && !forceSnapshot) return
     forceSnapshot = false
@@ -596,12 +628,12 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
     contentH = nextH
     const scale = Math.min(
       Math.min(window.devicePixelRatio || 1, 2),
-      maxTexture / contentW,
-      maxTexture / contentH,
+      res.maxTexture / contentW,
+      res.maxTexture / contentH,
       Math.sqrt(16_777_216 / (contentW * contentH)),
     )
     const canvas = rasterize(content, scale)
-    if (!canvas || destroyed) {
+    if (!canvas || destroyed || gl.isContextLost() || !res) {
       if (!immediate || destroyed) return
       // 旧纹理不能再画。遮罩先拿掉，让新主题的卡片自己露出来，再试一次。
       snapshotReady = false
@@ -616,7 +648,7 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
     }
     capturePending = false
     themeCaptureFailed = false
-    gl.bindTexture(gl.TEXTURE_2D, contentTex)
+    gl.bindTexture(gl.TEXTURE_2D, res.contentTex)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
@@ -713,10 +745,11 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
   }
 
   const render = (dt: number) => {
-    if (gl.isContextLost()) {
+    if (gl.isContextLost() || !res) {
       setMask(null)
       return false
     }
+    const { program, vao, contentTex, rowTex, u } = res
     const w = viewW
     const h = viewH
     const maxScroll = document.documentElement.scrollHeight - window.innerHeight
@@ -861,10 +894,25 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
     cancelAnimationFrame(raf)
     raf = 0
     running = false
+    snapshotReady = false
+    capturePending = true
+    res = null
     setMask(null)
+  }
+  const onContextRestored = () => {
+    if (destroyed) return
+    res = initResources()
+    if (!res) return
+    snapshotReady = false
+    forceSnapshot = true
+    capturePending = true
+    syncCanvasSize()
+    placeNow()
+    if (near && fontsReady) snapshot(true)
   }
   content.addEventListener("pointerleave", onPointerLeave)
   output.addEventListener("webglcontextlost", onContextLost)
+  output.addEventListener("webglcontextrestored", onContextRestored)
 
   const syncScrollState = () => {
     const scrollY = window.scrollY
@@ -948,17 +996,21 @@ function createEngine(content: HTMLElement, output: HTMLCanvasElement, config: O
     document.removeEventListener("visibilitychange", onVisibility)
     content.removeEventListener("pointerleave", onPointerLeave)
     output.removeEventListener("webglcontextlost", onContextLost)
+    output.removeEventListener("webglcontextrestored", onContextRestored)
     resizeObserver.disconnect()
     mutationObserver.disconnect()
     themeObserver.disconnect()
     intersection.disconnect()
     setMask(null)
-    gl.deleteTexture(contentTex)
-    gl.deleteTexture(rowTex)
-    gl.deleteProgram(program)
-    gl.deleteShader(vert)
-    gl.deleteShader(frag)
-    gl.deleteVertexArray(vao)
+    if (res && !gl.isContextLost()) {
+      gl.deleteTexture(res.contentTex)
+      gl.deleteTexture(res.rowTex)
+      gl.deleteProgram(res.program)
+      gl.deleteShader(res.vert)
+      gl.deleteShader(res.frag)
+      gl.deleteVertexArray(res.vao)
+    }
+    res = null
   }
 }
 

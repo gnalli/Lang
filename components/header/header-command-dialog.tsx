@@ -211,7 +211,7 @@ export function HeaderCommandDialog({
                             {searchedBlogs.map((blog) => (
                                 <CommandItem
                                     key={blog.id}
-                                    value={blog.slug}
+                                    value={`blog:${blog.slug}`}
                                     onSelect={() => {
                                         onBeforeNavigate()
                                         router.push(
@@ -234,7 +234,7 @@ export function HeaderCommandDialog({
                     {showAnalyticsAction ? (
                         <CommandGroup heading="快捷操作">
                             <CommandItem
-                                value="analytics"
+                                value="action:analytics"
                                 onSelect={() => {
                                     setQuery("")
                                     onOpenAnalytics()

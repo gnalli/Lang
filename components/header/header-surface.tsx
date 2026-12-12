@@ -30,6 +30,7 @@ export function HeaderSurface({ children }: { children: React.ReactNode }) {
       const scrolled = window.scrollY > 8
       const probe = headerPx + 1
       const ink =
+        scrolled &&
         isHomePage &&
         inkBands.some((band) => {
           const rect = band.getBoundingClientRect()

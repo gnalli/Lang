@@ -984,6 +984,13 @@ export function FooterPhysics({
       if (rect.width <= 0 || rect.height <= 0) return
       const prevW = stageSizeRef.current.width
       const prevH = stageSizeRef.current.height
+      if (
+        initializedRef.current &&
+        Math.abs(rect.width - prevW) < 0.5 &&
+        Math.abs(rect.height - prevH) < 0.5
+      ) {
+        return
+      }
       stageSizeRef.current = { width: rect.width, height: rect.height }
       const radius = rect.width < 640 ? 14 : 20
 
@@ -1445,12 +1452,13 @@ export function FooterPhysics({
     const body = bodiesRef.current.find((b) => b.id === id)
     if (!body) return
 
+    const now = performance.now()
     const first = drag.samples[0]
     const last = drag.samples[drag.samples.length - 1]
     const spanMs = first && last ? last.t - first.t : 0
     let vx = 0
     let vy = 0
-    if (spanMs > 4 && first && last) {
+    if (spanMs > 4 && first && last && now - last.t <= 90) {
       vx = ((last.x - first.x) / spanMs) * 1000
       vy = ((last.y - first.y) / spanMs) * 1000
     }
@@ -1510,6 +1518,7 @@ export function FooterPhysics({
         onPointerMove={(event) => onToyPointerMove("github", event)}
         onPointerUp={(event) => endToyDrag("github", event)}
         onPointerCancel={(event) => endToyDrag("github", event)}
+        onLostPointerCapture={(event) => endToyDrag("github", event)}
         onClick={(event) => {
           const until = suppressClickUntilRef.current.github ?? 0
           delete suppressClickUntilRef.current.github
@@ -1538,6 +1547,7 @@ export function FooterPhysics({
         onPointerMove={(event) => onToyPointerMove("x", event)}
         onPointerUp={(event) => endToyDrag("x", event)}
         onPointerCancel={(event) => endToyDrag("x", event)}
+        onLostPointerCapture={(event) => endToyDrag("x", event)}
         onClick={(event) => {
           const until = suppressClickUntilRef.current.x ?? 0
           delete suppressClickUntilRef.current.x
@@ -1563,6 +1573,7 @@ export function FooterPhysics({
           onPointerMove={(event) => onToyPointerMove(item.id, event)}
           onPointerUp={(event) => endToyDrag(item.id, event)}
           onPointerCancel={(event) => endToyDrag(item.id, event)}
+          onLostPointerCapture={(event) => endToyDrag(item.id, event)}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault()

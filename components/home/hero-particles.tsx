@@ -229,7 +229,7 @@ export function HeroParticles({ reduceMotion }: { reduceMotion: boolean }) {
     const mouseTarget = new THREE.Vector2(99, 99)
     let mouseActive = false
     const renderStatic = () => {
-      if (reduceMotion) renderer.render(scene, camera)
+      if (reduceMotion && !contextLost) renderer.render(scene, camera)
     }
 
     const resize = () => {
@@ -303,7 +303,7 @@ export function HeroParticles({ reduceMotion }: { reduceMotion: boolean }) {
     timer.connect(document)
     const tick = (timestamp: number) => {
       frame = 0
-      if (!visible || document.hidden) return
+      if (!visible || document.hidden || contextLost) return
       frame = requestAnimationFrame(tick)
       timer.update(timestamp)
       const dt = Math.min(timer.getDelta(), 0.05)

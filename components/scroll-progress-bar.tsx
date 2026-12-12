@@ -7,6 +7,8 @@ import { usePathname } from "next/navigation"
 export function ScrollProgressBar() {
     const pathname = usePathname()
     const barRef = React.useRef<HTMLDivElement>(null)
+    const lastProgressRef = React.useRef(-1)
+    const scheduleRef = React.useRef<() => void>(() => {})
 
     React.useEffect(() => {
         let raf = 0
@@ -18,6 +20,8 @@ export function ScrollProgressBar() {
             const { scrollTop, scrollHeight, clientHeight } = document.documentElement
             const max = scrollHeight - clientHeight
             const next = max > 0 ? Math.min(1, Math.max(0, scrollTop / max)) : 0
+            if (next === lastProgressRef.current) return
+            lastProgressRef.current = next
             bar.style.transform = `scaleX(${next})`
         }
 
@@ -25,6 +29,7 @@ export function ScrollProgressBar() {
             if (raf) return
             raf = requestAnimationFrame(update)
         }
+        scheduleRef.current = scheduleUpdate
 
         update()
         window.addEventListener("scroll", scheduleUpdate, { passive: true })
@@ -37,11 +42,16 @@ export function ScrollProgressBar() {
         }
 
         return () => {
+            scheduleRef.current = () => {}
             if (raf) cancelAnimationFrame(raf)
             window.removeEventListener("scroll", scheduleUpdate)
             window.removeEventListener("resize", scheduleUpdate)
             resizeObserver?.disconnect()
         }
+    }, [])
+
+    React.useEffect(() => {
+        scheduleRef.current()
     }, [pathname])
 
     return (
