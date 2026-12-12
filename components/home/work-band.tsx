@@ -311,23 +311,28 @@ export function WorkBand() {
                 type="button"
                 onClick={() => setZoomIndex(active)}
                 aria-label={`放大查看 ${work.name} 展示图`}
-                className="group relative mx-auto block max-w-full cursor-zoom-in border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background"
+                style={{
+                  width: `min(100%, calc(min(64svh, 460px) * ${(work.image.width / work.image.height).toFixed(4)}))`,
+                }}
+                className="group relative mx-auto block cursor-zoom-in border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background"
               >
                 <Image
+                  key={`${work.href}-light`}
                   src={work.image.light}
                   alt={`${work.name} 产品展示图`}
-                  width={1280}
-                  height={860}
+                  width={work.image.width}
+                  height={work.image.height}
                   sizes="(min-width: 1152px) 640px, 56vw"
-                  className="block h-auto max-h-[min(64svh,460px)] w-auto max-w-full rounded-2xl ring-1 ring-background/15 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)] dark:hidden"
+                  className="block h-auto w-full rounded-2xl ring-1 ring-background/15 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)] dark:hidden"
                 />
                 <Image
+                  key={`${work.href}-dark`}
                   src={work.image.dark}
                   alt={`${work.name} 产品展示图`}
-                  width={1280}
-                  height={860}
+                  width={work.image.width}
+                  height={work.image.height}
                   sizes="(min-width: 1152px) 640px, 56vw"
-                  className="hidden h-auto max-h-[min(64svh,460px)] w-auto max-w-full rounded-2xl ring-1 ring-background/15 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)] dark:block"
+                  className="hidden h-auto w-full rounded-2xl ring-1 ring-background/15 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)] dark:block"
                 />
               </button>
             </div>
@@ -355,24 +360,29 @@ export function WorkBand() {
             <>
               <DialogClose
                 aria-label="关闭大图预览"
-                className="max-h-[84dvh] max-w-[min(94vw,1360px)] shrink-0 cursor-zoom-out border-0 bg-transparent p-0 touch-auto focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                style={{
+                  width: `min(94vw, 1360px, calc(84dvh * ${(zoomWork.image.width / zoomWork.image.height).toFixed(4)}))`,
+                }}
+                className="shrink-0 cursor-zoom-out border-0 bg-transparent p-0 touch-auto focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                 onClick={(e) => e.stopPropagation()}
               >
                 <Image
+                  key={`${zoomWork.href}-zoom-light`}
                   src={zoomWork.image.light}
                   alt={`${zoomWork.name} 展示图`}
-                  width={1400}
-                  height={960}
-                  sizes="94vw"
-                  className="pointer-events-none h-auto max-h-[84dvh] w-auto max-w-[min(94vw,1360px)] rounded-xl object-contain shadow-2xl dark:hidden"
+                  width={zoomWork.image.width}
+                  height={zoomWork.image.height}
+                  sizes="(min-width: 1440px) 1360px, 94vw"
+                  className="pointer-events-none block h-auto w-full rounded-xl shadow-2xl dark:hidden"
                 />
                 <Image
+                  key={`${zoomWork.href}-zoom-dark`}
                   src={zoomWork.image.dark}
                   alt={`${zoomWork.name} 展示图`}
-                  width={1400}
-                  height={960}
-                  sizes="94vw"
-                  className="pointer-events-none hidden h-auto max-h-[84dvh] w-auto max-w-[min(94vw,1360px)] rounded-xl object-contain shadow-2xl dark:block"
+                  width={zoomWork.image.width}
+                  height={zoomWork.image.height}
+                  sizes="(min-width: 1440px) 1360px, 94vw"
+                  className="pointer-events-none hidden h-auto w-full rounded-xl shadow-2xl dark:block"
                 />
               </DialogClose>
               <p className="pointer-events-none text-center text-xs text-white/75 sm:text-sm">

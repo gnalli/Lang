@@ -57,6 +57,8 @@ export const siteConfig = {
             image: {
                 light: '/images/works/ai-rader-light.png',
                 dark: '/images/works/ai-rader-dark.png',
+                width: 2594,
+                height: 2058,
             },
         },
         {
@@ -67,6 +69,8 @@ export const siteConfig = {
             image: {
                 light: '/images/works/rexlens-light.png',
                 dark: '/images/works/rexlens-dark.png',
+                width: 928,
+                height: 591,
             },
         },
     ],
