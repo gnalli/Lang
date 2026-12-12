@@ -38,9 +38,9 @@ function GitHubRepoSkeleton() {
 }
 
 function GitHubRepoNotFound({ owner, repo }: { owner: string; repo: string }) {
-    const url = `https://github.com/${owner}/${repo}`
+    const url = `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
     return (
-        <Link
+        <a
             href={url}
             target="_blank"
             rel="noopener noreferrer"
@@ -50,7 +50,7 @@ function GitHubRepoNotFound({ owner, repo }: { owner: string; repo: string }) {
             )}
         >
             无法加载仓库信息，点击前往 GitHub：{owner}/{repo}
-        </Link>
+        </a>
     )
 }
 

@@ -31,7 +31,7 @@ function getItemPadding(depth: number, minDepth: number) {
 }
 
 export function getActiveTocRange(items: TocItem[], activeIndex: number, minDepth: number) {
-    if (items.length === 0 || activeIndex < 0) {
+    if (items.length === 0 || activeIndex < 0 || activeIndex >= items.length) {
         return { start: 0, end: 0 }
     }
     if (items[activeIndex]!.depth === minDepth) {
@@ -66,9 +66,16 @@ function buildTrackPath(
     let upperBottom = 0
     let upperX = 0
 
+    const linkElements = container.querySelectorAll<HTMLElement>("[data-toc-index]")
+    const byIndex = new Map<number, HTMLElement>()
+    for (const el of linkElements) {
+        const idx = Number(el.dataset.tocIndex)
+        if (!Number.isNaN(idx)) byIndex.set(idx, el)
+    }
+
     for (let i = 0; i < items.length; i++) {
         const item = items[i]!
-        const element = container.querySelector<HTMLElement>(`[data-toc-index="${i}"]`)
+        const element = byIndex.get(i)
         if (!element) continue
 
         const { top, bottom } = measureLinkBounds(element)
@@ -93,6 +100,7 @@ function buildTrackPath(
 
 function TocActiveIndicator({
     containerRef,
+    listRef,
     scrollContainerRef,
     track,
     range,
@@ -100,6 +108,7 @@ function TocActiveIndicator({
     minDepth,
 }: {
     containerRef: React.RefObject<HTMLElement | null>
+    listRef: React.RefObject<HTMLUListElement | null>
     scrollContainerRef?: React.RefObject<HTMLDivElement | null>
     track: { d: string; width: number; height: number }
     range: { start: number; end: number }
@@ -123,7 +132,10 @@ function TocActiveIndicator({
 
         const { start, end } = rangeRef.current
         const startLink = container.querySelector<HTMLElement>(`[data-toc-index="${start}"]`)
-        const endLink = container.querySelector<HTMLElement>(`[data-toc-index="${end}"]`)
+        const endLink =
+            end === start
+                ? startLink
+                : container.querySelector<HTMLElement>(`[data-toc-index="${end}"]`)
         if (!startLink || !endLink) return
 
         const prev = thumbMetaRef.current
@@ -137,7 +149,7 @@ function TocActiveIndicator({
         thumbMetaRef.current = { start, end, isUp }
 
         const startBounds = measureLinkBounds(startLink)
-        const endBounds = measureLinkBounds(endLink)
+        const endBounds = end === start ? startBounds : measureLinkBounds(endLink)
         const top = startBounds.top
         const height = Math.max(0, endBounds.bottom - top)
 
@@ -158,23 +170,17 @@ function TocActiveIndicator({
     React.useLayoutEffect(() => {
         rangeRef.current = { start: rangeStart, end: rangeEnd }
         applyThumb()
-    }, [applyThumb, rangeStart, rangeEnd])
 
-    React.useLayoutEffect(() => {
-        applyThumb()
-
-        const container = containerRef.current
-        if (!container) return
+        const target = listRef.current ?? containerRef.current
+        if (!target) return
 
         const observer = new ResizeObserver(() => applyThumb())
-        observer.observe(container)
-        window.addEventListener("resize", applyThumb)
+        observer.observe(target)
 
         return () => {
             observer.disconnect()
-            window.removeEventListener("resize", applyThumb)
         }
-    }, [applyThumb, containerRef, track.d])
+    }, [applyThumb, containerRef, listRef, rangeStart, rangeEnd, track.d])
 
     React.useEffect(() => {
         const container = containerRef.current
@@ -273,6 +279,7 @@ export function ArticleTocFumadocs({
     scrollContainerRef,
 }: FumadocsTocProps) {
     const containerRef = React.useRef<HTMLDivElement>(null)
+    const listRef = React.useRef<HTMLUListElement>(null)
     const ids = React.useMemo(() => items.map((i) => i.id), [items])
     const activeId = useActiveTocId(ids)
     const [track, setTrack] = React.useState<{
@@ -281,7 +288,10 @@ export function ArticleTocFumadocs({
         height: number
     } | null>(null)
 
-    const minDepth = items.length > 0 ? Math.min(...items.map((i) => i.depth)) : 2
+    const minDepth = React.useMemo(
+        () => (items.length > 0 ? Math.min(...items.map((i) => i.depth)) : 2),
+        [items],
+    )
     const activeIndex =
         items.length > 0
             ? Math.max(0, items.findIndex((item) => item.id === activeId))
@@ -304,27 +314,42 @@ export function ArticleTocFumadocs({
         [items, visibleIndices],
     )
 
-    const range = getActiveTocRange(visibleItems, visibleActiveIndex, minDepth)
+    const range = React.useMemo(
+        () => getActiveTocRange(visibleItems, visibleActiveIndex, minDepth),
+        [visibleItems, visibleActiveIndex, minDepth],
+    )
 
     React.useLayoutEffect(() => {
         const container = containerRef.current
+        const listEl = listRef.current
         if (!container || visibleItems.length === 0) {
-            setTrack(null)
+            setTrack((prev) => (prev === null ? prev : null))
             return
         }
 
         const measure = () => {
-            setTrack(buildTrackPath(container, visibleItems, minDepth))
+            const next = buildTrackPath(container, visibleItems, minDepth)
+            setTrack((prev) => {
+                if (prev === null && next === null) return prev
+                if (
+                    prev !== null &&
+                    next !== null &&
+                    prev.d === next.d &&
+                    prev.width === next.width &&
+                    prev.height === next.height
+                ) {
+                    return prev
+                }
+                return next
+            })
         }
 
         measure()
         const observer = new ResizeObserver(measure)
-        observer.observe(container)
-        window.addEventListener("resize", measure)
+        observer.observe(listEl ?? container)
 
         return () => {
             observer.disconnect()
-            window.removeEventListener("resize", measure)
         }
     }, [visibleItems, minDepth])
 
@@ -354,6 +379,7 @@ export function ArticleTocFumadocs({
                 {track ? (
                     <TocActiveIndicator
                         containerRef={containerRef}
+                        listRef={listRef}
                         scrollContainerRef={scrollContainerRef}
                         track={track}
                         range={range}
@@ -362,7 +388,7 @@ export function ArticleTocFumadocs({
                     />
                 ) : null}
 
-                <ul className="relative space-y-0">
+                <ul ref={listRef} className="relative space-y-0">
                     {visibleIndices.map((originalIndex, visibleIndex) => {
                         const item = items[originalIndex]!
                         const isActive =

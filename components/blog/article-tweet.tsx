@@ -5,9 +5,14 @@ import { EmbeddedTweet, TweetNotFound, TweetSkeleton } from "react-tweet"
 import { getTweet as fetchTweet } from "react-tweet/api"
 import { cn } from "@/lib/utils"
 
+const TWEET_ID_RE = /^[0-9]{1,40}$/
+
 const getTweet = unstable_cache(
     async (id: string) => {
-        const tweet = await fetchTweet(id)
+        const tweet = await fetchTweet(id, {
+            signal: AbortSignal.timeout(8_000),
+            cache: "no-store",
+        })
         if (!tweet) throw new Error("tweet_unavailable")
         return tweet
     },
@@ -16,9 +21,13 @@ const getTweet = unstable_cache(
 )
 
 async function ArticleTweetContent({ id }: { id: string }) {
+    const cleanId = typeof id === "string" ? id.trim() : ""
+    if (!TWEET_ID_RE.test(cleanId)) {
+        return <TweetNotFound />
+    }
     let tweet: Awaited<ReturnType<typeof getTweet>> | null = null
     try {
-        tweet = await getTweet(id)
+        tweet = await getTweet(cleanId)
     } catch {
         tweet = null
     }

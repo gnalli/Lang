@@ -20,11 +20,26 @@ const easeOut = [0.25, 0.46, 0.45, 0.94] as const
 
 const PAGE_SIZE = 50
 
+const SHANGHAI_YEAR = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Shanghai",
+  year: "numeric",
+})
+
+function extractYear(date: string): string {
+  const isoDate = date.trim().match(/^(\d{4})-\d{2}-\d{2}$/)
+  if (isoDate) return isoDate[1]!
+  const d = new Date(date)
+  if (!Number.isNaN(d.getTime())) {
+    return SHANGHAI_YEAR.format(d)
+  }
+  const prefix = date.trim().match(/^(\d{4})/)
+  return prefix ? prefix[1]! : "未知"
+}
+
 function groupByYear(posts: ArchivePostItem[]) {
   const groups: { year: string; items: ArchivePostItem[] }[] = []
   for (const post of posts) {
-    const year =
-      post.date.slice(0, 4) || String(new Date(post.date).getFullYear())
+    const year = extractYear(post.date)
     const last = groups[groups.length - 1]
     if (!last || last.year !== year) {
       groups.push({ year, items: [post] })
@@ -35,7 +50,7 @@ function groupByYear(posts: ArchivePostItem[]) {
   return groups
 }
 
-function ArchivePostRow({
+const ArchivePostRow = React.memo(function ArchivePostRow({
   post,
   active,
   reduceMotion,
@@ -44,17 +59,20 @@ function ArchivePostRow({
   post: ArchivePostItem
   active: boolean
   reduceMotion: boolean | null
-  onActivate: () => void
+  onActivate: (slug: string) => void
 }) {
-
   return (
     <li className="border-b border-foreground/15 last:border-b-0">
       <Link
         href={`/blog/${post.slug}`}
         onPointerEnter={(event) => {
-          if (event.pointerType === "mouse") onActivate()
+          if (event.pointerType === "mouse") onActivate(post.slug)
         }}
-        onFocus={onActivate}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) {
+            onActivate(post.slug)
+          }
+        }}
         className={cn(
           "group/row grid grid-cols-[3.25rem_1fr] gap-x-4 no-underline transition-colors duration-300 sm:grid-cols-[3.5rem_1fr] sm:gap-x-6",
           active
@@ -92,7 +110,7 @@ function ArchivePostRow({
       </Link>
     </li>
   )
-}
+})
 
 export function ArchiveListExpandable({ posts }: { posts: ArchivePostItem[] }) {
   const reduceMotion = useReducedMotion()
@@ -111,8 +129,11 @@ export function ArchiveListExpandable({ posts }: { posts: ArchivePostItem[] }) {
     return counts
   }, [posts])
 
-  const visiblePosts = posts.slice(0, effectiveVisibleCount)
-  const groups = groupByYear(visiblePosts)
+  const visiblePosts = React.useMemo(
+    () => posts.slice(0, effectiveVisibleCount),
+    [posts, effectiveVisibleCount],
+  )
+  const groups = React.useMemo(() => groupByYear(visiblePosts), [visiblePosts])
   const hasMore = effectiveVisibleCount < posts.length
 
   const loadMore = () => {
@@ -170,7 +191,7 @@ export function ArchiveListExpandable({ posts }: { posts: ArchivePostItem[] }) {
                 post={blog}
                 active={activeSlug === blog.slug}
                 reduceMotion={reduceMotion}
-                onActivate={() => setActiveSlug(blog.slug)}
+                onActivate={setActiveSlug}
               />
             ))}
           </ul>
@@ -185,7 +206,7 @@ export function ArchiveListExpandable({ posts }: { posts: ArchivePostItem[] }) {
             size="lg"
             onClick={loadMore}
             className="shadow-md"
-            aria-label={`再加载 ${Math.min(PAGE_SIZE, posts.length - visibleCount)} 篇文章`}
+            aria-label={`再加载 ${Math.min(PAGE_SIZE, posts.length - effectiveVisibleCount)} 篇文章`}
           >
             <ChevronDown data-icon="inline-start" className="size-5" aria-hidden />
             查看更多

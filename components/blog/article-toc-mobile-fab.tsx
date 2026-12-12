@@ -19,20 +19,21 @@ const DRAWER_TITLE = "本页目录"
 const MIN_PX = 192 // 12rem，偏窄下限
 const MAX_REM = 22
 
-/** 按目录标题与「本页目录」标题的测量宽度估算抽屉宽度（单屏内上限随视口变化） */
-function measureTocDrawerWidthPx(items: TocItem[]): number {
-  if (typeof window === "undefined") {
+let measureCanvas: HTMLCanvasElement | null = null
+
+/** 仅按目录文本与「本页目录」估算原始宽度（不含视口上限裁剪） */
+function measureTocRawWidthPx(items: TocItem[]): number {
+  if (typeof document === "undefined") {
     return MIN_PX
   }
-  const maxCap = Math.min(window.innerWidth * 0.88, MAX_REM * 16)
   if (items.length === 0) {
-    return Math.min(Math.max(MIN_PX, 200), maxCap)
+    return Math.max(MIN_PX, 200)
   }
 
-  const canvas = document.createElement("canvas")
-  const ctx = canvas.getContext("2d")
+  measureCanvas ??= document.createElement("canvas")
+  const ctx = measureCanvas.getContext("2d")
   if (!ctx) {
-    return Math.min(280, maxCap)
+    return 280
   }
 
   const minDepth = Math.min(...items.map((i) => i.depth))
@@ -51,17 +52,30 @@ function measureTocDrawerWidthPx(items: TocItem[]): number {
 
   // 左右 px-4 + nav 右侧 pr-2
   const horizontalPad = 32 + 32 + 8
-  const raw = Math.max(maxInner, titleW) + horizontalPad
-  return Math.min(Math.max(Math.ceil(raw), MIN_PX), maxCap)
+  return Math.max(Math.ceil(Math.max(maxInner, titleW) + horizontalPad), MIN_PX)
+}
+
+function clampTocDrawerWidthPx(rawWidth: number): number {
+  if (typeof window === "undefined") {
+    return MIN_PX
+  }
+  const maxCap = Math.min(window.innerWidth * 0.88, MAX_REM * 16)
+  return Math.min(Math.max(rawWidth, MIN_PX), maxCap)
 }
 
 function useTocDrawerWidth(items: TocItem[]) {
   const [widthPx, setWidthPx] = React.useState(MIN_PX)
+  const rawWidthRef = React.useRef(MIN_PX)
 
   React.useLayoutEffect(() => {
-    const update = () => setWidthPx(measureTocDrawerWidthPx(items))
+    rawWidthRef.current = measureTocRawWidthPx(items)
+    const update = () =>
+      setWidthPx((prev) => {
+        const next = clampTocDrawerWidthPx(rawWidthRef.current)
+        return prev === next ? prev : next
+      })
     update()
-    window.addEventListener("resize", update)
+    window.addEventListener("resize", update, { passive: true })
     return () => window.removeEventListener("resize", update)
   }, [items])
 
@@ -87,6 +101,14 @@ export function ArticleTocMobileFab({ items }: { items: TocItem[] }) {
     return () => mq.removeEventListener("change", closeIfDesktop)
   }, [open])
 
+  const handleOpenChange = React.useCallback((nextOpen: boolean) => {
+    if (nextOpen) {
+      pendingHeading.current = null
+      setNavigating(false)
+    }
+    setOpen(nextOpen)
+  }, [])
+
   if (items.length === 0) {
     return null
   }
@@ -103,7 +125,7 @@ export function ArticleTocMobileFab({ items }: { items: TocItem[] }) {
           container={mounted ? document.body : undefined}
           swipeDirection="right"
           open={open}
-          onOpenChange={setOpen}
+          onOpenChange={handleOpenChange}
           onOpenChangeComplete={(nextOpen) => {
             if (nextOpen) return
             setNavigating(false)
@@ -163,6 +185,7 @@ export function ArticleTocMobileFab({ items }: { items: TocItem[] }) {
                 scrollable={false}
                 scrollContainerRef={scrollContainerRef}
                 onItemNavigate={(id) => {
+                  if (!open) return
                   pendingHeading.current = id
                   setNavigating(true)
                   setOpen(false)

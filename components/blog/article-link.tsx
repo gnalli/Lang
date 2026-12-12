@@ -5,16 +5,14 @@ import { cn } from "@/lib/utils"
 
 type AnchorProps = ComponentPropsWithoutRef<"a">
 
-function siteOrigins(): string[] {
-    return [new URL(siteConfig.seo.metadataBase).origin]
-}
+const SITE_ORIGIN = new URL(siteConfig.seo.metadataBase).origin
 
-function sameOriginAsSite(href: string): boolean {
+function parseHttpUrl(href: string): URL | null {
+    if (!/^https?:\/\//i.test(href) && !href.startsWith("//")) return null
     try {
-        const u = href.startsWith("//") ? new URL(`https:${href}`) : new URL(href)
-        return siteOrigins().includes(u.origin)
+        return href.startsWith("//") ? new URL(`https:${href}`) : new URL(href)
     } catch {
-        return false
+        return null
     }
 }
 
@@ -46,16 +44,9 @@ export function ArticleLink({ href, children, className, ...rest }: AnchorProps)
         )
     }
 
-    const isHttp =
-        /^https?:\/\//i.test(h) || h.startsWith("//")
-    if (isHttp && sameOriginAsSite(h)) {
-        let path: string | null = null
-        try {
-            const u = h.startsWith("//") ? new URL(`https:${h}`) : new URL(h)
-            path = `${u.pathname}${u.search}${u.hash}`
-        } catch {
-            path = null
-        }
+    const parsedUrl = parseHttpUrl(h)
+    if (parsedUrl && parsedUrl.origin === SITE_ORIGIN) {
+        const path = `${parsedUrl.pathname}${parsedUrl.search}${parsedUrl.hash}`
         if (path) {
             return (
                 <Link href={path} className={cn(className)} {...rest}>
@@ -65,7 +56,7 @@ export function ArticleLink({ href, children, className, ...rest }: AnchorProps)
         }
     }
 
-    const external = isHttp && !sameOriginAsSite(h)
+    const external = parsedUrl !== null && parsedUrl.origin !== SITE_ORIGIN
     return (
         <a
             href={href}

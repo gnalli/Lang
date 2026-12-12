@@ -18,9 +18,11 @@ type Blog = {
   category?: string | null
 }
 
-function iso(d: string): string {
-  const t = new Date(d)
-  return Number.isNaN(t.getTime()) ? d : t.toISOString()
+function iso(d: string | undefined): string | undefined {
+  const trimmed = d?.trim()
+  if (!trimmed) return undefined
+  const t = new Date(trimmed)
+  return Number.isNaN(t.getTime()) ? undefined : t.toISOString()
 }
 
 function absUrl(path: string): string {
@@ -31,7 +33,7 @@ function absUrl(path: string): string {
 
 function articleHeroImageAbs(): string | undefined {
   const configured = siteConfig.site.image?.trim()
-  if (configured?.startsWith("http")) return configured
+  if (configured && /^https?:\/\//i.test(configured)) return configured
   if (configured) {
     try {
       return new URL(configured, siteConfig.seo.metadataBase).toString()
@@ -41,9 +43,14 @@ function articleHeroImageAbs(): string | undefined {
   }
   const rel = siteConfig.seo.openGraph.images?.[0]?.url
   if (typeof rel !== "string") return undefined
-  return rel.startsWith("http")
-    ? rel
-    : new URL(rel, siteConfig.seo.metadataBase).toString()
+  const trimmedRel = rel.trim()
+  if (!trimmedRel) return undefined
+  if (/^https?:\/\//i.test(trimmedRel)) return trimmedRel
+  try {
+    return new URL(trimmedRel, siteConfig.seo.metadataBase).toString()
+  } catch {
+    return undefined
+  }
 }
 
 function publisherLogoAbs(): string | undefined {
@@ -86,12 +93,16 @@ export function ArticleJsonLd({ blog, pageUrl }: { blog: Blog; pageUrl: string }
   const keywords = parseKeywords(blog.keywords)
   const section = BLOG_SECTIONS[resolveBlogCategory(blog.category)]
 
+  const datePublished = iso(blog.date)
+  const dateModified = iso(blog.updated?.trim() || blog.date)
+
   const blogPosting = {
     "@type": "BlogPosting",
     headline: blog.title,
+    url: pageUrl,
     description: blog.summary?.trim() || undefined,
-    datePublished: iso(blog.date),
-    dateModified: iso(blog.updated ?? blog.date),
+    ...(datePublished ? { datePublished } : {}),
+    ...(dateModified ? { dateModified } : {}),
     inLanguage: "zh-CN",
     articleSection: section.title,
     ...(image ? { image: [image] } : {}),

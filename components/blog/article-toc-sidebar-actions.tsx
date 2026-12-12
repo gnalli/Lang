@@ -3,6 +3,7 @@
 import * as React from "react"
 import Image from "next/image"
 import { ArrowUp, CheckIcon, CopyIcon, Gift } from "lucide-react"
+import { copyTextToClipboard } from "@/components/blog/clipboard"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { ARTICLE_TOC_LINE_BASE_PX } from "@/components/blog/article-toc-fumadocs"
@@ -278,12 +279,14 @@ export function ArticleTocSidebarActions({ slug, className }: Props) {
                 ])
             } else {
                 const text = await textPromise
-                await navigator.clipboard.writeText(text)
+                const ok = await copyTextToClipboard(text)
+                if (!ok) throw new Error("Clipboard write failed")
             }
         } catch {
             try {
                 const text = await textPromise
-                await navigator.clipboard.writeText(text)
+                const ok = await copyTextToClipboard(text)
+                if (!ok) throw new Error("Clipboard fallback failed")
             } catch {
                 toast.error("复制 Markdown 失败")
                 return

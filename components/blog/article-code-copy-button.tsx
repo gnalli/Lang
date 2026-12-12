@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { CheckIcon, CopyIcon } from "lucide-react"
+import { copyTextToClipboard } from "@/components/blog/clipboard"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 
@@ -25,15 +26,14 @@ export function ArticleCodeCopyButton({ codeText, figureId }: Props) {
     }, [])
 
     async function copy() {
-        let text = codeText.trim()
+        let text = codeText.trim().length > 0 ? codeText.replace(/\n+$/, "") : ""
         if (!text && typeof document !== "undefined") {
             const pre = document.getElementById(figureId)?.querySelector("pre")
-            text = pre?.innerText ?? ""
+            text = (pre?.innerText ?? "").replace(/\n+$/, "")
         }
-        if (!text) return
-        try {
-            await navigator.clipboard.writeText(text)
-        } catch {
+        if (!text.trim()) return
+        const ok = await copyTextToClipboard(text)
+        if (!ok) {
             toast.error("复制失败，请手动复制")
             return
         }

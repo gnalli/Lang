@@ -36,6 +36,7 @@ export function ArticleZoomableImage(
     const dismiss = () => setOpen(false)
 
     const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return
       e.preventDefault()
       dismiss()
     }
@@ -129,7 +130,10 @@ export function ArticleZoomableImage(
       <DialogContent
         ref={contentRef}
         className="fixed inset-0 flex h-dvh w-dvw flex-col items-center justify-center overflow-hidden bg-transparent p-3 outline-none overscroll-none touch-none"
-        onClick={() => setOpen(false)}
+        onClick={(e) => {
+          e.stopPropagation()
+          setOpen(false)
+        }}
       >
         <DialogTitle className="sr-only">{label}</DialogTitle>
         <DialogClose

@@ -62,28 +62,29 @@ function TopicPagination({
   )
 }
 
-function TopicPostRow({
+const TopicPostRow = React.memo(function TopicPostRow({
   post,
+  index,
   active,
   reduceMotion,
   onActivate,
 }: {
   post: TopicPostItem
+  index: number
   active: boolean
   reduceMotion: boolean | null
-  onActivate: () => void
+  onActivate: (index: number) => void
 }) {
-
   return (
     <li className="border-b border-foreground/15 last:border-b-0">
       <Link
         href={`/blog/${post.slug}`}
         onPointerEnter={(event) => {
-          if (event.pointerType === "mouse") onActivate()
+          if (event.pointerType === "mouse") onActivate(index)
         }}
         onFocus={(event) => {
           if (event.currentTarget.matches(":focus-visible")) {
-            onActivate()
+            onActivate(index)
           }
         }}
         className={cn(
@@ -138,7 +139,7 @@ function TopicPostRow({
       </Link>
     </li>
   )
-}
+})
 
 function TagLabel({ label, selected }: { label: string; selected: boolean }) {
   return (
@@ -173,6 +174,7 @@ export function TopicPageContent({
   const [page, setPage] = React.useState(1)
   const [activeIndex, setActiveIndex] = React.useState<number | null>(null)
   const listRef = React.useRef<HTMLDivElement>(null)
+  const pendingScrollRef = React.useRef(false)
 
   const filtered = React.useMemo(() => {
     if (!activeTag) return posts
@@ -184,10 +186,23 @@ export function TopicPageContent({
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
-  const pageItems = filtered.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
+  const pageItems = React.useMemo(
+    () =>
+      filtered.slice(
+        (currentPage - 1) * PAGE_SIZE,
+        currentPage * PAGE_SIZE,
+      ),
+    [filtered, currentPage],
   )
+
+  React.useEffect(() => {
+    if (!pendingScrollRef.current) return
+    pendingScrollRef.current = false
+    listRef.current?.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start",
+    })
+  }, [currentPage, reduceMotion])
 
   const selectTag = (next: string | null) => {
     setActiveTag(next)
@@ -264,9 +279,10 @@ export function TopicPageContent({
               <TopicPostRow
                 key={post.slug}
                 post={post}
+                index={index}
                 active={activeIndex === index}
                 reduceMotion={reduceMotion}
-                onActivate={() => setActiveIndex(index)}
+                onActivate={setActiveIndex}
               />
             ))}
           </ul>
@@ -278,12 +294,11 @@ export function TopicPageContent({
           page={currentPage}
           totalPages={totalPages}
           onPageChange={(nextPage) => {
+            const clamped = Math.max(1, Math.min(nextPage, totalPages))
+            if (clamped === currentPage) return
+            pendingScrollRef.current = true
             setActiveIndex(null)
-            setPage(nextPage)
-            listRef.current?.scrollIntoView({
-              behavior: reduceMotion ? "auto" : "smooth",
-              block: "start",
-            })
+            setPage(clamped)
           }}
         />
       </div>

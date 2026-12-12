@@ -5,14 +5,41 @@ import { useSyncExternalStore } from "react"
 import { readSiteHeaderHeightPx } from "@/lib/site-header-offset"
 
 /** 与 `SITE_HEADER_OFFSET.headingScrollMargin` / 顶栏 sticky 对齐 */
+let cachedHeaderHeightPx: number | null = null
+
+function getHeaderHeightSnapshot(): number {
+    if (cachedHeaderHeightPx === null) {
+        cachedHeaderHeightPx = readSiteHeaderHeightPx()
+    }
+    return cachedHeaderHeightPx
+}
+
+function subscribeHeaderHeight(onStoreChange: () => void) {
+    let raf = 0
+    const update = () => {
+        raf = 0
+        const next = readSiteHeaderHeightPx()
+        if (next !== cachedHeaderHeightPx) {
+            cachedHeaderHeightPx = next
+            onStoreChange()
+        }
+    }
+    const onResize = () => {
+        if (raf !== 0) return
+        raf = requestAnimationFrame(update)
+    }
+    window.addEventListener("resize", onResize, { passive: true })
+    return () => {
+        cancelAnimationFrame(raf)
+        window.removeEventListener("resize", onResize)
+    }
+}
+
 function useSiteHeaderScrollOffsetPx() {
     return useSyncExternalStore(
-        (onStoreChange) => {
-            window.addEventListener("resize", onStoreChange)
-            return () => window.removeEventListener("resize", onStoreChange)
-        },
-        () => readSiteHeaderHeightPx(),
-        () => 64,
+        subscribeHeaderHeight,
+        getHeaderHeightSnapshot,
+        () => 56,
     )
 }
 
@@ -27,12 +54,10 @@ export function useActiveTocId(ids: string[]) {
             return
         }
 
-        const resolveElements = () =>
-            ids
-                .map((id) => document.getElementById(id))
-                .filter((el): el is HTMLElement => el !== null)
+        const resolvedElements = ids
+            .map((id) => document.getElementById(id))
+            .filter((el): el is HTMLElement => el !== null)
 
-        const resolvedElements = resolveElements()
         if (resolvedElements.length === 0) {
             return
         }
@@ -40,16 +65,18 @@ export function useActiveTocId(ids: string[]) {
         let raf = 0
 
         const update = () => {
+            raf = 0
             let next: string | null = resolvedElements[0]!.id
+            const docEl = document.documentElement
             const reachedBottom =
-                document.documentElement.scrollHeight > window.innerHeight &&
-                window.scrollY + window.innerHeight >=
-                    document.documentElement.scrollHeight - 2
+                docEl.scrollHeight > window.innerHeight &&
+                window.scrollY + window.innerHeight >= docEl.scrollHeight - 2
             if (reachedBottom) {
                 next = resolvedElements[resolvedElements.length - 1]!.id
             } else {
+                const threshold = scrollOffsetPx + 2
                 for (const el of resolvedElements) {
-                    if (el.getBoundingClientRect().top <= scrollOffsetPx + 2) {
+                    if (el.getBoundingClientRect().top <= threshold) {
                         next = el.id
                     }
                 }
@@ -58,13 +85,13 @@ export function useActiveTocId(ids: string[]) {
         }
 
         const onScrollOrResize = () => {
-            cancelAnimationFrame(raf)
+            if (raf !== 0) return
             raf = requestAnimationFrame(update)
         }
 
         update()
         window.addEventListener("scroll", onScrollOrResize, { passive: true })
-        window.addEventListener("resize", onScrollOrResize)
+        window.addEventListener("resize", onScrollOrResize, { passive: true })
 
         return () => {
             cancelAnimationFrame(raf)
