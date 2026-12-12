@@ -242,7 +242,7 @@ export function HeaderCommandDialog({
                             >
                                 <LineChart aria-hidden />
                                 <span>全站访问趋势（PV / UV）</span>
-                                <CommandShortcut>{shortcutLabel}</CommandShortcut>
+                                <CommandShortcut className="hidden sm:inline-block">{shortcutLabel}</CommandShortcut>
                             </CommandItem>
                         </CommandGroup>
                     ) : null}

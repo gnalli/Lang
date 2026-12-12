@@ -268,18 +268,28 @@ export function HeroParticles({ reduceMotion }: { reduceMotion: boolean }) {
       const left = box.left - origin.left + parseFloat(style.paddingLeft)
       const right = box.right - origin.left - parseFloat(style.paddingRight)
       const roomLeft = copy.right - origin.left + 28
+      const padTop = parseFloat(style.paddingTop)
+      const slotTop = padTop + 12
+      const slotBottom = top - 28
+      const slotHeight = Math.max(0, slotBottom - slotTop)
       const diameter = mobile
-        ? Math.max(0, Math.min(w * 0.62, 240, top - parseFloat(style.paddingTop) - 52))
+        ? Math.max(0, Math.min(w * 0.72, 290, slotHeight * 0.88))
         : Math.max(0, Math.min(460, h * 0.65, right - roomLeft))
       const radius = diameter / 2
       const centerX = mobile
         ? w / 2
         : THREE.MathUtils.clamp(left + (right - left) * 0.75, roomLeft + radius, right - radius)
-      const centerY = mobile ? top - 36 - radius : top + copy.height / 2
+      const mobileCenterY = Math.max(
+        slotTop + radius,
+        slotBottom - radius - Math.min(24, Math.max(0, slotHeight - diameter) * 0.25),
+      )
+      const centerY = mobile ? mobileCenterY : top + copy.height / 2
       group.position.set((centerX - w / 2) * unit, (h / 2 - centerY) * unit, 0)
       group.scale.setScalar(radius * unit)
       group.rotation.set(0.32, -0.18, -0.15)
-      uniforms.uSize.value = mobile ? 14 : 17 * Math.max(1, diameter / 380)
+      uniforms.uSize.value = mobile
+        ? 14.5 * Math.max(0.85, diameter / 260)
+        : 17 * Math.max(1, diameter / 380)
       renderStatic()
     }
 

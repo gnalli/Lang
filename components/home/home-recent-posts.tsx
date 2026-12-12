@@ -65,7 +65,7 @@ function PostRow({
         >
           {formatDateList(post.date)}
         </time>
-        <div className="min-w-0 pr-[10%]">
+        <div className="min-w-0 md:pr-[10%]">
           <h3
             className={cn(
               "origin-bottom-left text-pretty text-base font-semibold leading-snug transition-[transform,color] duration-300 motion-reduce:transform-none motion-reduce:transition-none sm:text-lg",
@@ -135,7 +135,7 @@ export function HomeRecentPosts({ posts }: { posts: RecentPostItem[] }) {
 
   return (
     <section
-      className="py-8 sm:py-12 md:py-16"
+      className="py-14 sm:py-16"
       aria-labelledby="recent-posts-heading"
     >
       <div

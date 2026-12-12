@@ -5,7 +5,11 @@ import { HomeRecentPosts } from "@/components/home/home-recent-posts"
 import { HomeShelf, type HomeSectionCard } from "@/components/home/home-shelf"
 import { ParticleScroll } from "@/components/home/particle-scroll"
 import { parseKeywords } from "@/lib/blog-tags"
-import { BLOG_SECTIONS, compareBlogsDesc, resolveBlogCategory } from "@/lib/blog-sections"
+import {
+  BLOG_SECTIONS,
+  compareBlogsDesc,
+  resolveBlogCategory,
+} from "@/lib/blog-sections"
 import { PageViewBeacon } from "@/components/analytics/page-view-beacon"
 import { WebsiteJsonLd } from "@/components/seo/website-json-ld"
 import { buildPageAlternates, siteConfig } from "@/lib/config"
@@ -28,12 +32,11 @@ export default async function HomePage() {
   const sorted = [...allBlogs].sort(compareBlogsDesc)
   const sections: HomeSectionCard[] = (["ai", "ops", "notes"] as const).map((category) => {
     const section = BLOG_SECTIONS[category]
-    const posts = sorted.filter((blog) => resolveBlogCategory(blog.category) === category)
     return {
       href: section.href,
       label: section.shortLabel,
       lead: section.lead,
-      count: posts.length,
+      count: allBlogs.filter((b) => resolveBlogCategory(b.category) === category).length,
     }
   })
   sections.sort((a, b) => Number(b.count > 0) - Number(a.count > 0))

@@ -136,6 +136,27 @@ function TopicPostRow({
   )
 }
 
+function TagLabel({ label, selected }: { label: string; selected: boolean }) {
+  return (
+    <span className="inline-grid justify-items-start">
+      <span
+        aria-hidden="true"
+        className="invisible col-start-1 row-start-1 font-medium select-none"
+      >
+        {label}
+      </span>
+      <span
+        className={cn(
+          "col-start-1 row-start-1",
+          selected ? "font-medium" : "font-normal",
+        )}
+      >
+        {label}
+      </span>
+    </span>
+  )
+}
+
 export function TopicPageContent({
   posts,
   tags,
@@ -172,9 +193,9 @@ export function TopicPageContent({
 
   const tagButtonClass = (selected: boolean) =>
     cn(
-      "inline-flex items-baseline gap-1.5 text-sm transition-colors sm:text-base",
+      "inline-flex items-baseline gap-1.5 text-sm font-normal transition-colors sm:text-base",
       selected
-        ? "font-medium text-foreground"
+        ? "text-foreground"
         : "text-muted-foreground hover:text-foreground",
     )
 
@@ -190,8 +211,8 @@ export function TopicPageContent({
           onClick={() => selectTag(null)}
           className={tagButtonClass(activeTag === null)}
         >
-          全部
-          <span className="text-xs text-muted-foreground/70 sm:text-sm">
+          <TagLabel label="全部" selected={activeTag === null} />
+          <span className="text-xs tabular-nums text-muted-foreground/70 sm:text-sm">
             {posts.length}
           </span>
         </button>
@@ -205,8 +226,8 @@ export function TopicPageContent({
               onClick={() => selectTag(tag)}
               className={tagButtonClass(isSelected)}
             >
-              {tag}
-              <span className="text-xs text-muted-foreground/70 sm:text-sm">
+              <TagLabel label={tag} selected={isSelected} />
+              <span className="text-xs tabular-nums text-muted-foreground/70 sm:text-sm">
                 {count}
               </span>
             </button>

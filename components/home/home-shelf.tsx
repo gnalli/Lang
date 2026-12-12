@@ -18,12 +18,12 @@ export function HomeShelf({ sections }: { sections: HomeSectionCard[] }) {
         id="articles"
         aria-labelledby="home-articles-heading"
         className={cn(
-          "flex min-h-svh flex-col bg-background text-foreground",
+          "flex flex-col bg-background text-foreground md:min-h-svh",
           SITE_HEADER_OFFSET.anchorScrollMargin,
         )}
       >
         <ParticleScroll className="flex flex-1 flex-col">
-          <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-14 sm:px-6 sm:py-16">
+          <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-14 pb-16 sm:px-6 sm:pt-16 md:pt-20">
             <ArticleBand sections={sections} />
           </div>
         </ParticleScroll>

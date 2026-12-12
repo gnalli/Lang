@@ -36,7 +36,7 @@ function HeroText({ reduceMotion }: { reduceMotion: boolean }) {
   return (
     <div
       data-hero-text=""
-      className="relative z-10 max-w-md lg:ml-12 motion-reduce:[&>*]:transform-none! motion-reduce:[&>*]:opacity-100!"
+      className="relative z-10 w-full max-w-md text-center sm:w-auto sm:text-left lg:ml-12 motion-reduce:[&>*]:transform-none! motion-reduce:[&>*]:opacity-100!"
     >
       <motion.h1
         {...item(0.2)}
@@ -46,12 +46,12 @@ function HeroText({ reduceMotion }: { reduceMotion: boolean }) {
       </motion.h1>
       <motion.div
         {...item(0.35)}
-        className="mt-4 space-y-0.5 text-base leading-relaxed text-foreground/70 sm:mt-5 sm:text-lg"
+        className="mt-3.5 space-y-1 text-[0.95rem] leading-relaxed text-foreground/70 sm:mt-5 sm:space-y-0.5 sm:text-lg"
       >
         <p>Former DevOps Engineer.</p>
         <p>Now an unemployed OPC making AI slop.</p>
       </motion.div>
-      <motion.div {...item(0.5)} className="mt-6 flex items-center gap-1 sm:gap-5">
+      <motion.div {...item(0.5)} className="mt-5 flex items-center justify-center gap-3 sm:mt-6 sm:justify-start sm:gap-5">
         <a
           href={github.url}
           target="_blank"
@@ -94,7 +94,7 @@ export function HomeHero() {
       <div
         data-hero-content=""
         className={cn(
-          "pointer-events-none relative mx-auto flex h-full w-full max-w-6xl items-end px-4 pb-16 sm:items-center sm:px-6 sm:pb-10 [&_a]:pointer-events-auto",
+          "pointer-events-none relative mx-auto flex h-full w-full max-w-6xl items-end justify-center px-4 pb-[clamp(3.25rem,15svh,9.5rem)] sm:items-center sm:justify-start sm:px-6 sm:pb-10 [&_a]:pointer-events-auto",
           SITE_HEADER_OFFSET.padding,
         )}
       >

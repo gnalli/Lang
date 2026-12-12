@@ -13,7 +13,7 @@ export function ArticleBand({ sections }: { sections: HomeSectionCard[] }) {
   return (
     <div
       className={cn(
-        "grid flex-1 content-center",
+        "grid flex-1 content-start",
         "md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start md:gap-x-12",
         "lg:gap-x-16 xl:gap-x-20",
       )}
@@ -24,14 +24,12 @@ export function ArticleBand({ sections }: { sections: HomeSectionCard[] }) {
       >
         文章
       </h2>
-      <div className="mt-6 md:col-start-1 md:row-start-2 md:mt-8 md:pr-4">
-        <blockquote className="text-pretty text-base leading-relaxed text-muted-foreground sm:text-[1.05rem] sm:leading-8">
-          <p>{ARTICLES_QUOTE.text}</p>
-          <footer className="mt-3 text-sm text-muted-foreground/80">
-            ——{ARTICLES_QUOTE.source}
-          </footer>
-        </blockquote>
-      </div>
+      <blockquote className="mt-6 text-pretty text-base leading-relaxed text-muted-foreground sm:text-[1.05rem] sm:leading-8 md:col-start-1 md:row-start-2 md:mt-8 md:pr-4">
+        <p>{ARTICLES_QUOTE.text}</p>
+        <footer className="mt-3 text-sm text-muted-foreground/80">
+          ——{ARTICLES_QUOTE.source}
+        </footer>
+      </blockquote>
       <p className="mt-8 self-end text-xs font-medium tracking-wide text-muted-foreground md:col-start-2 md:row-start-1 md:mt-0">
         栏目
       </p>
@@ -45,7 +43,7 @@ export function ArticleBand({ sections }: { sections: HomeSectionCard[] }) {
               <Link
                 href={section.href}
                 data-settle-lift=""
-                className="group grid h-full min-h-24 grid-cols-[1fr_auto_auto] items-center gap-x-4 px-3 py-5 no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:min-h-28 lg:grid-cols-[auto_1fr_auto_auto] lg:gap-x-6 lg:px-5"
+                className="group grid h-full min-h-28 grid-cols-[1fr_auto_auto] items-center gap-x-4 px-0 py-7 no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-3 lg:min-h-36 lg:grid-cols-[auto_1fr_auto_auto] lg:gap-x-6 lg:px-5 lg:py-9"
               >
                 <h3 className="text-3xl font-semibold tracking-tight lg:min-w-20 lg:text-4xl">{section.label}</h3>
                 <p className="col-start-1 row-start-2 mt-1 text-sm text-muted-foreground lg:col-start-2 lg:row-start-1 lg:mt-0">{section.lead}</p>

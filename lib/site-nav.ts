@@ -4,18 +4,10 @@ export const SITE_NAV_ITEMS = [
   { href: "/archive", label: "归档" },
 ] as const
 
-export const SITE_FOOTER_SITEMAP = [
-  { href: "/", label: "首页" },
-  ...SITE_NAV_ITEMS,
-  { href: "/about", label: "关于" },
-] as const
-
-export const SITE_FOOTER_LEGAL = [
-  { href: "/rss.xml", label: "RSS" },
-  { href: "/atom.xml", label: "Atom" },
-  { href: "/sitemap.xml", label: "站点地图" },
-] as const
-
-export const SITE_FOOTER_CONTACT = [
-  { href: "/about", label: "联系方式" },
+export const SITE_FOOTER_LINKS = [
+  { href: "/archive", label: "归档", native: false },
+  { href: "/about", label: "关于", native: false },
+  { href: "/rss.xml", label: "RSS", native: true },
+  { href: "/atom.xml", label: "Atom", native: true },
+  { href: "/sitemap.xml", label: "站点地图", native: true },
 ] as const

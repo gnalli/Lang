@@ -5,6 +5,7 @@ import { useTheme } from "next-themes"
 import Image from "next/image"
 import Link from "next/link"
 import { useReducedMotion } from "motion/react"
+import { ArrowUpRight } from "lucide-react"
 import { siteConfig } from "@/lib/config"
 import { useMounted } from "@/lib/use-mounted"
 import { cn } from "@/lib/utils"
@@ -41,6 +42,34 @@ function WorkImageLink({
   )
 }
 
+function WorkCardLink({
+  href,
+  children,
+}: {
+  href: string
+  children: React.ReactNode
+}) {
+  const className =
+    "group block overflow-hidden rounded-2xl border border-background/12 bg-background/[0.04] no-underline transition-colors active:bg-background/[0.07] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background"
+  if (/^https?:\/\//.test(href)) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+      >
+        {children}
+      </a>
+    )
+  }
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  )
+}
+
 export function WorkBand() {
   const { resolvedTheme } = useTheme()
   const mounted = useMounted()
@@ -62,6 +91,7 @@ export function WorkBand() {
       return
     }
     const { left, top, width, height } = node.getBoundingClientRect()
+    if (width <= 0 || height <= 0) return
     const x = Math.min(12, Math.max(-12, (clientX - left - width / 2) / 25))
     const y = Math.min(12, Math.max(-12, (clientY - top - height / 2) / 25))
     tiltAngles.current = { x, y }
@@ -126,14 +156,48 @@ export function WorkBand() {
           leave()
         }}
       >
-        <div className="pt-14 sm:pt-16">
+        <div className="pt-14 pb-16 sm:pt-16 md:pb-0">
           <h2
             id="home-works-heading"
             className="text-2xl font-semibold tracking-tight sm:text-3xl"
           >
             作品
           </h2>
-          <ul className="mt-4 sm:mt-8">
+          <ul className="mt-6 space-y-6 sm:mt-8 md:hidden">
+            {works.map((item) => (
+              <li key={item.href}>
+                <WorkCardLink href={item.href}>
+                  <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-background/10 bg-background/5">
+                    {mounted && (resolvedTheme === "light" || resolvedTheme === "dark") && (
+                      <Image
+                        src={item.image[resolvedTheme]}
+                        alt={`${item.name} 预览图`}
+                        fill
+                        sizes="(min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
+                        className="object-cover object-top"
+                      />
+                    )}
+                  </div>
+                  <div className="flex items-start justify-between gap-4 px-4 py-4 sm:px-5 sm:py-5">
+                    <div className="min-w-0">
+                      <h3 className="text-lg font-semibold tracking-tight text-background sm:text-xl">
+                        {item.name}
+                      </h3>
+                      <p className="mt-1 text-sm leading-relaxed text-background/70">
+                        {item.summary}
+                      </p>
+                    </div>
+                    <ArrowUpRight
+                      aria-hidden
+                      className="mt-1 size-4.5 shrink-0 text-background/60 transition-transform duration-200 group-active:translate-x-0.5 group-active:-translate-y-0.5 motion-reduce:transition-none"
+                      strokeWidth={1.5}
+                    />
+                  </div>
+                </WorkCardLink>
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-8 hidden md:block">
             {works.map((item, index) => {
               const on = entered && active === index
               return (
@@ -168,7 +232,7 @@ export function WorkBand() {
           </ul>
         </div>
 
-        <div className="relative w-full pb-10 md:self-stretch md:pb-0">
+        <div className="relative hidden w-full md:block md:self-stretch">
           <div
             className="relative w-full md:absolute md:top-[28%] md:right-0 md:ml-auto md:w-[78%]"
             style={{ perspective: "1000px" }}
