@@ -59,6 +59,16 @@ export const siteConfig = {
                 dark: '/images/works/ai-rader-dark.png',
             },
         },
+        {
+            name: "RexLens",
+            summary: "面向 Rex 终端的 TUI 代码与变更审查工具",
+            href: 'https://github.com/iferrnil/rexlens',
+            moreHref: 'https://github.com/iferrnil/rexlens',
+            image: {
+                light: '/images/works/rexlens-light.png',
+                dark: '/images/works/rexlens-dark.png',
+            },
+        },
     ],
     seo: {
         metadataBase: new URL('https://www.cnlang.net/'),

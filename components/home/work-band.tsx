@@ -1,34 +1,42 @@
 "use client"
 
-import { useLayoutEffect, useRef, useState } from "react"
-import { useTheme } from "next-themes"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useReducedMotion } from "motion/react"
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+} from "@ui-sdk/react/dialog"
 import { ArrowUpRight } from "lucide-react"
 import { siteConfig } from "@/lib/config"
 import { useMounted } from "@/lib/use-mounted"
 import { cn } from "@/lib/utils"
 
-function WorkImageLink({
+function WorkTextLink({
   href,
-  label,
+  className,
+  onPointerEnter,
+  onFocus,
   children,
 }: {
   href: string
-  label: string
+  className: string
+  onPointerEnter?: React.PointerEventHandler<HTMLAnchorElement>
+  onFocus?: React.FocusEventHandler<HTMLAnchorElement>
   children: React.ReactNode
 }) {
-  const className =
-    "relative block aspect-[4/3] overflow-hidden rounded-2xl outline-none transition-transform duration-200 ease-linear focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background motion-reduce:transition-none"
   if (/^https?:\/\//.test(href)) {
     return (
       <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={label}
-        data-depth="48"
+        onPointerEnter={onPointerEnter}
+        onFocus={onFocus}
         className={className}
       >
         {children}
@@ -36,52 +44,31 @@ function WorkImageLink({
     )
   }
   return (
-    <Link href={href} aria-label={label} data-depth="48" className={className}>
-      {children}
-    </Link>
-  )
-}
-
-function WorkCardLink({
-  href,
-  children,
-}: {
-  href: string
-  children: React.ReactNode
-}) {
-  const className =
-    "group block overflow-hidden rounded-2xl border border-background/12 bg-background/[0.04] no-underline transition-colors active:bg-background/[0.07] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background"
-  if (/^https?:\/\//.test(href)) {
-    return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={className}
-      >
-        {children}
-      </a>
-    )
-  }
-  return (
-    <Link href={href} className={className}>
+    <Link
+      href={href}
+      onPointerEnter={onPointerEnter}
+      onFocus={onFocus}
+      className={className}
+    >
       {children}
     </Link>
   )
 }
 
 export function WorkBand() {
-  const { resolvedTheme } = useTheme()
   const mounted = useMounted()
   const works = siteConfig.works
   const reduce = useReducedMotion()
-  const rootRef = useRef<HTMLDivElement>(null)
   const tiltRef = useRef<HTMLDivElement>(null)
+  const lightboxContentRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
   const [entered, setEntered] = useState(false)
+  const [zoomIndex, setZoomIndex] = useState<number | null>(null)
   const enteredRef = useRef(false)
   const tiltAngles = useRef({ x: 0, y: 0 })
+
   const work = works[active] ?? works[0]
+  const zoomWork = zoomIndex === null ? null : (works[zoomIndex] ?? null)
 
   const applyTilt = (clientX: number, clientY: number) => {
     const node = tiltRef.current
@@ -92,15 +79,13 @@ export function WorkBand() {
     }
     const { left, top, width, height } = node.getBoundingClientRect()
     if (width <= 0 || height <= 0) return
-    const x = Math.min(12, Math.max(-12, (clientX - left - width / 2) / 25))
-    const y = Math.min(12, Math.max(-12, (clientY - top - height / 2) / 25))
+    const x = Math.min(3.5, Math.max(-3.5, (clientX - left - width / 2) / 110))
+    const y = Math.min(3.5, Math.max(-3.5, (clientY - top - height / 2) / 110))
     tiltAngles.current = { x, y }
     node.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`
   }
 
   const select = (index: number, clientX: number, clientY: number) => {
-    const image = tiltRef.current
-    if (!image) return
     enteredRef.current = true
     setActive(index)
     setEntered(true)
@@ -115,24 +100,76 @@ export function WorkBand() {
   }
 
   useLayoutEffect(() => {
-    const root = rootRef.current
-    if (!root) return
-    const apply = () => {
-      const tilt = tiltRef.current
-      if (!tilt) return
-      const pop = entered && reduce === false
-      if (!pop) tilt.style.transform = "rotateX(0deg) rotateY(0deg)"
-      else {
-        const { x, y } = tiltAngles.current
-        tilt.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`
+    const tilt = tiltRef.current
+    if (!tilt) return
+    const pop = entered && reduce === false
+    if (!pop) {
+      tilt.style.transform = "rotateX(0deg) rotateY(0deg)"
+      return
+    }
+    const { x, y } = tiltAngles.current
+    tilt.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`
+  }, [entered, active, reduce])
+
+  useEffect(() => {
+    if (zoomIndex === null) return
+    const el = lightboxContentRef.current
+    if (!el) return
+
+    const dismiss = () => setZoomIndex(null)
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      dismiss()
+    }
+
+    let touchStartY = 0
+    let multiTouch = false
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length > 1) {
+        multiTouch = true
+        return
       }
-      for (const el of tilt.querySelectorAll<HTMLElement>("[data-depth]")) {
-        const z = pop ? (el.dataset.depth ?? "0") : "0"
-        el.style.transform = `translateZ(${z}px)`
+      multiTouch = false
+      touchStartY = e.touches[0]?.clientY ?? 0
+    }
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length > 1) {
+        multiTouch = true
+        return
+      }
+      if (multiTouch || (window.visualViewport?.scale ?? 1) > 1.01) return
+      const y = e.touches[0]?.clientY
+      if (y === undefined) return
+      if (Math.abs(y - touchStartY) > 24) {
+        if (e.cancelable) e.preventDefault()
+        dismiss()
       }
     }
-    apply()
-  }, [entered, active, reduce])
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length === 0) multiTouch = false
+    }
+
+    el.addEventListener("wheel", onWheel, { passive: false })
+    el.addEventListener("touchstart", onTouchStart, {
+      passive: true,
+      capture: true,
+    })
+    el.addEventListener("touchmove", onTouchMove, {
+      passive: false,
+      capture: true,
+    })
+    el.addEventListener("touchend", onTouchEnd, { passive: true, capture: true })
+    el.addEventListener("touchcancel", onTouchEnd, { passive: true, capture: true })
+
+    return () => {
+      el.removeEventListener("wheel", onWheel)
+      el.removeEventListener("touchstart", onTouchStart, true)
+      el.removeEventListener("touchmove", onTouchMove, true)
+      el.removeEventListener("touchend", onTouchEnd, true)
+      el.removeEventListener("touchcancel", onTouchEnd, true)
+    }
+  }, [zoomIndex])
 
   const tilt = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse") return
@@ -144,8 +181,7 @@ export function WorkBand() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 sm:px-6 md:min-h-svh">
       <div
-        ref={rootRef}
-        className="grid flex-1 content-start items-start gap-y-4 md:min-h-svh md:content-stretch md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-x-12 lg:gap-x-16 xl:gap-x-20"
+        className="grid flex-1 content-start items-start gap-y-4 md:min-h-svh md:content-stretch md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-x-10 lg:gap-x-14 xl:gap-x-16"
         onPointerMove={tilt}
         onPointerLeave={(event) => {
           if (event.pointerType === "mouse") leave()
@@ -156,90 +192,112 @@ export function WorkBand() {
           leave()
         }}
       >
-        <div className="pt-14 pb-16 sm:pt-16 md:pb-0">
+        <div className="pt-14 pb-16 sm:pt-16 md:py-16">
           <h2
             id="home-works-heading"
             className="text-2xl font-semibold tracking-tight sm:text-3xl"
           >
             作品
           </h2>
-          <ul className="mt-6 space-y-6 sm:mt-8 md:hidden">
-            {works.map((item) => (
-              <li key={item.href}>
-                <WorkCardLink href={item.href}>
-                  <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-background/10 bg-background/5">
-                    {mounted && (resolvedTheme === "light" || resolvedTheme === "dark") && (
-                      <Image
-                        src={item.image[resolvedTheme]}
-                        alt={`${item.name} 预览图`}
-                        fill
-                        sizes="(min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
-                        className="object-cover object-top"
-                      />
-                    )}
-                  </div>
-                  <div className="flex items-start justify-between gap-4 px-4 py-4 sm:px-5 sm:py-5">
-                    <div className="min-w-0">
-                      <h3 className="text-lg font-semibold tracking-tight text-background sm:text-xl">
-                        {item.name}
-                      </h3>
-                      <p className="mt-1 text-sm leading-relaxed text-background/70">
-                        {item.summary}
-                      </p>
-                    </div>
+
+          <ul className="mt-6 border-t border-background/15 sm:mt-8 md:hidden">
+            {works.map((item, index) => (
+              <li
+                key={item.href}
+                className="flex items-center justify-between gap-4 border-b border-background/15 py-5 last:border-b-0 sm:py-6"
+              >
+                <WorkTextLink
+                  href={item.href}
+                  className="group min-w-0 flex-1 no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background"
+                >
+                  <h3 className="inline-flex items-center gap-1.5 text-lg font-semibold tracking-tight text-background sm:text-xl">
+                    <span>{item.name}</span>
                     <ArrowUpRight
                       aria-hidden
-                      className="mt-1 size-4.5 shrink-0 text-background/60 transition-transform duration-200 group-active:translate-x-0.5 group-active:-translate-y-0.5 motion-reduce:transition-none"
+                      className="size-4 shrink-0 text-background/55 transition-transform duration-200 group-active:translate-x-0.5 group-active:-translate-y-0.5 motion-reduce:transition-none"
                       strokeWidth={1.5}
                     />
-                  </div>
-                </WorkCardLink>
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-background/70">
+                    {item.summary}
+                  </p>
+                </WorkTextLink>
+
+                <button
+                  type="button"
+                  onClick={() => setZoomIndex(index)}
+                  aria-label={`放大查看 ${item.name} 展示图`}
+                  className="group relative block h-16 w-24 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-background/5 ring-1 ring-background/15 transition-opacity active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background sm:h-18 sm:w-28"
+                >
+                  <Image
+                    src={item.image.light}
+                    alt=""
+                    fill
+                    sizes="112px"
+                    className="object-cover object-top dark:hidden"
+                  />
+                  <Image
+                    src={item.image.dark}
+                    alt=""
+                    fill
+                    sizes="112px"
+                    className="hidden object-cover object-top dark:block"
+                  />
+                </button>
               </li>
             ))}
           </ul>
+
           <ul className="mt-8 hidden md:block">
             {works.map((item, index) => {
-              const on = entered && active === index
+              const selected = active === index
               return (
                 <li key={item.href}>
-                  <a
+                  <WorkTextLink
                     href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     onPointerEnter={(event) => {
                       if (event.pointerType === "mouse") {
                         select(index, event.clientX, event.clientY)
                       }
                     }}
                     onFocus={() => select(index, 0, 0)}
-                    className="block origin-left py-5 no-underline outline-none transition-transform duration-200 ease-out hover:translate-y-px hover:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 sm:py-6"
+                    className="group block origin-left py-5 no-underline outline-none transition-transform duration-200 ease-out hover:translate-y-px hover:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 sm:py-6"
                   >
                     <h3
                       className={cn(
-                        "text-2xl font-semibold tracking-tight transition-colors duration-200 sm:text-3xl",
-                        on ? "text-background" : "text-background/75",
+                        "inline-flex items-center gap-2 text-2xl font-semibold tracking-tight transition-colors duration-200 sm:text-3xl",
+                        selected
+                          ? "text-background"
+                          : "text-background/65 group-hover:text-background",
                       )}
                     >
-                      {item.name}
+                      <span>{item.name}</span>
+                      <ArrowUpRight
+                        aria-hidden
+                        className={cn(
+                          "size-5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none",
+                          selected ? "text-background/75" : "text-background/45",
+                        )}
+                        strokeWidth={1.5}
+                      />
                     </h3>
                     <p className="mt-1 max-w-md text-sm leading-relaxed text-background/70 sm:text-base">
                       {item.summary}
                     </p>
-                  </a>
+                  </WorkTextLink>
                 </li>
               )
             })}
           </ul>
         </div>
 
-        <div className="relative hidden w-full md:block md:self-stretch">
+        <div className="hidden md:flex md:items-start md:justify-center md:pt-[18svh] md:pb-16">
           <div
-            className="relative w-full md:absolute md:top-[28%] md:right-0 md:ml-auto md:w-[78%]"
-            style={{ perspective: "1000px" }}
+            className="relative w-full"
+            style={{ perspective: "1200px" }}
             onPointerEnter={(event) => {
               if (event.pointerType !== "mouse") return
-              const image = tiltRef.current
-              if (!image) return
+              if (!tiltRef.current) return
               enteredRef.current = true
               setEntered(true)
               applyTilt(event.clientX, event.clientY)
@@ -248,23 +306,82 @@ export function WorkBand() {
             <div
               ref={tiltRef}
               className="relative transition-transform duration-200 ease-linear motion-reduce:transition-none"
-              style={{ transformStyle: "preserve-3d" }}
             >
-              <WorkImageLink href={work.moreHref} label={`${work.name} 的截图`}>
-                {mounted && (resolvedTheme === "light" || resolvedTheme === "dark") && (
-                  <Image
-                    src={work.image[resolvedTheme]}
-                    alt=""
-                    fill
-                    sizes="(min-width: 1152px) 490px, (min-width: 768px) calc(47vw - 48px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
-                    className="object-cover"
-                  />
-                )}
-              </WorkImageLink>
+              <button
+                type="button"
+                onClick={() => setZoomIndex(active)}
+                aria-label={`放大查看 ${work.name} 展示图`}
+                className="group relative mx-auto block max-w-full cursor-zoom-in border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-background"
+              >
+                <Image
+                  src={work.image.light}
+                  alt={`${work.name} 产品展示图`}
+                  width={1280}
+                  height={860}
+                  sizes="(min-width: 1152px) 640px, 56vw"
+                  className="block h-auto max-h-[min(64svh,460px)] w-auto max-w-full rounded-2xl ring-1 ring-background/15 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)] dark:hidden"
+                />
+                <Image
+                  src={work.image.dark}
+                  alt={`${work.name} 产品展示图`}
+                  width={1280}
+                  height={860}
+                  sizes="(min-width: 1152px) 640px, 56vw"
+                  className="hidden h-auto max-h-[min(64svh,460px)] w-auto max-w-full rounded-2xl ring-1 ring-background/15 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)] dark:block"
+                />
+              </button>
             </div>
           </div>
         </div>
       </div>
+
+      <Dialog
+        open={zoomWork !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setZoomIndex(null)
+        }}
+        container={mounted ? document.body : undefined}
+      >
+        <DialogBackdrop className="fixed inset-0 bg-black/85 backdrop-blur-xs" />
+        <DialogContent
+          ref={lightboxContentRef}
+          className="fixed inset-0 flex h-dvh w-dvw flex-col items-center justify-center gap-3 overflow-hidden bg-transparent p-4 outline-none overscroll-none touch-none"
+          onClick={() => setZoomIndex(null)}
+        >
+          <DialogTitle className="sr-only">
+            {zoomWork ? `${zoomWork.name} 展示图` : "作品展示图"}
+          </DialogTitle>
+          {zoomWork && (
+            <>
+              <DialogClose
+                aria-label="关闭大图预览"
+                className="max-h-[84dvh] max-w-[min(94vw,1360px)] shrink-0 cursor-zoom-out border-0 bg-transparent p-0 touch-auto focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Image
+                  src={zoomWork.image.light}
+                  alt={`${zoomWork.name} 展示图`}
+                  width={1400}
+                  height={960}
+                  sizes="94vw"
+                  className="pointer-events-none h-auto max-h-[84dvh] w-auto max-w-[min(94vw,1360px)] rounded-xl object-contain shadow-2xl dark:hidden"
+                />
+                <Image
+                  src={zoomWork.image.dark}
+                  alt={`${zoomWork.name} 展示图`}
+                  width={1400}
+                  height={960}
+                  sizes="94vw"
+                  className="pointer-events-none hidden h-auto max-h-[84dvh] w-auto max-w-[min(94vw,1360px)] rounded-xl object-contain shadow-2xl dark:block"
+                />
+              </DialogClose>
+              <p className="pointer-events-none text-center text-xs text-white/75 sm:text-sm">
+                {zoomWork.name} · {zoomWork.summary}
+              </p>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -43,7 +43,7 @@ export function ArticleBand({ sections }: { sections: HomeSectionCard[] }) {
               <Link
                 href={section.href}
                 data-settle-lift=""
-                className="group grid h-full min-h-28 grid-cols-[1fr_auto_auto] items-center gap-x-4 px-0 py-7 no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-3 lg:min-h-36 lg:grid-cols-[auto_1fr_auto_auto] lg:gap-x-6 lg:px-5 lg:py-9"
+                className="group grid h-full min-h-24 grid-cols-[1fr_auto_auto] items-center gap-x-4 px-0 py-6 no-underline active:opacity-75 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:min-h-28 sm:px-3 sm:py-7 md:active:opacity-100 lg:min-h-36 lg:grid-cols-[auto_1fr_auto_auto] lg:gap-x-6 lg:px-5 lg:py-9"
               >
                 <h3 className="text-3xl font-semibold tracking-tight lg:min-w-20 lg:text-4xl">{section.label}</h3>
                 <p className="col-start-1 row-start-2 mt-1 text-sm text-muted-foreground lg:col-start-2 lg:row-start-1 lg:mt-0">{section.lead}</p>

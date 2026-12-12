@@ -81,9 +81,13 @@ function TopicPostRow({
         onPointerEnter={(event) => {
           if (event.pointerType === "mouse") onActivate()
         }}
-        onFocus={onActivate}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) {
+            onActivate()
+          }
+        }}
         className={cn(
-          "group/row relative grid grid-cols-1 gap-y-1.5 no-underline transition-colors duration-300 sm:grid-cols-[6.5rem_1fr] sm:gap-x-6",
+          "group/row relative grid grid-cols-1 gap-y-1.5 no-underline transition-colors duration-300 active:opacity-75 sm:active:opacity-100 sm:grid-cols-[6.5rem_1fr] sm:gap-x-6",
           active
             ? "bg-primary px-4 py-6 text-primary-foreground sm:px-5 sm:py-7"
             : "py-6 text-foreground sm:py-7",

@@ -50,9 +50,13 @@ function PostRow({
         onPointerEnter={(event) => {
           if (event.pointerType === "mouse") onActivate(event.currentTarget)
         }}
-        onFocus={(event) => onActivate(event.currentTarget)}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) {
+            onActivate(event.currentTarget)
+          }
+        }}
         className={cn(
-          "group/row grid grid-cols-[4.75rem_1fr] gap-x-3 py-5 no-underline transition-colors duration-300 sm:grid-cols-[6.5rem_1fr] sm:gap-x-6 sm:py-7",
+          "group/row grid grid-cols-[4.75rem_1fr] gap-x-3 py-5 no-underline transition-colors duration-300 active:opacity-75 md:active:opacity-100 sm:grid-cols-[6.5rem_1fr] sm:gap-x-6 sm:py-7",
           active ? "bg-recent-row text-foreground" : "text-background",
         )}
       >
@@ -69,7 +73,7 @@ function PostRow({
           <h3
             className={cn(
               "origin-bottom-left text-pretty text-base font-semibold leading-snug transition-[transform,color] duration-300 motion-reduce:transform-none motion-reduce:transition-none sm:text-lg",
-              active ? "scale-110 text-foreground" : "text-background",
+              active ? "md:scale-110 text-foreground" : "text-background",
             )}
           >
             {post.title}
