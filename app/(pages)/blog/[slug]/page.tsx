@@ -88,15 +88,16 @@ export default async function BlogPostPage({ params }: PageProps) {
 
     const toc = extractToc(blog.content)
     const currentTags = new Set(parseKeywords(blog.keywords).map((t) => t.toLowerCase()))
-    const sameTagBlogs = allBlogs
-        .filter((item) => item.slug !== blog.slug)
-        .filter((item) => {
-            if (currentTags.size === 0) return false
-            return parseKeywords(item.keywords).some((tag) =>
-                currentTags.has(tag.toLowerCase()),
-            )
-        })
-        .sort(compareBlogsDesc)
+    const sameTagBlogs =
+        currentTags.size === 0
+            ? []
+            : allBlogs.filter(
+                  (item) =>
+                      item.slug !== blog.slug &&
+                      parseKeywords(item.keywords).some((tag) =>
+                          currentTags.has(tag.toLowerCase()),
+                      ),
+              )
 
     const timeline = [...sameTagBlogs, blog].sort(compareBlogsDesc)
     const currentIndex = timeline.findIndex((item) => item.slug === blog.slug)

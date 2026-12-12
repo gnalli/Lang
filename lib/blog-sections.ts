@@ -94,8 +94,12 @@ export function compareBlogsDesc(
   a: { date: string; slug: string },
   b: { date: string; slug: string },
 ): number {
-  const diff = new Date(b.date).getTime() - new Date(a.date).getTime()
-  if (!Number.isNaN(diff) && diff !== 0) return diff
+  const ta = Date.parse(a.date)
+  const tb = Date.parse(b.date)
+  const aValid = Number.isFinite(ta)
+  const bValid = Number.isFinite(tb)
+  if (aValid && bValid && tb !== ta) return tb - ta
+  if (aValid !== bValid) return aValid ? -1 : 1
   return b.slug.localeCompare(a.slug)
 }
 

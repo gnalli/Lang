@@ -69,7 +69,16 @@ const getGitHubRepoCached = unstable_cache(
     { revalidate: 86400 },
 )
 
+const GITHUB_SEGMENT_RE = /^[A-Za-z0-9._-]+$/
+
+function isValidGitHubSegment(value: string): boolean {
+    return value !== "." && value !== ".." && GITHUB_SEGMENT_RE.test(value)
+}
+
 export async function getGitHubRepo(owner: string, repo: string): Promise<GitHubRepoData | null> {
+    if (!isValidGitHubSegment(owner) || !isValidGitHubSegment(repo)) {
+        return null
+    }
     try {
         return await getGitHubRepoCached(owner, repo)
     } catch {
@@ -83,7 +92,9 @@ export function parseGitHubRepoProps(props: {
 }): { owner: string; repo: string } | null {
     const owner = props.owner?.trim()
     const repo = props.repo?.trim()
-    if (!owner || !repo) return null
+    if (!owner || !repo || !isValidGitHubSegment(owner) || !isValidGitHubSegment(repo)) {
+        return null
+    }
     return { owner, repo }
 }
 

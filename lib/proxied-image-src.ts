@@ -16,10 +16,10 @@ function imageCdnHostname(): string | null {
 /**
  * 允许通过 `/api/proxy-image` 转发的图片主机（与 `siteConfig.site.image` 的 hostname 一致）
  */
-function allowedImageHosts(): Set<string> {
+const ALLOWED_IMAGE_HOSTS: ReadonlySet<string> = (() => {
     const h = imageCdnHostname()
     return h ? new Set([h]) : new Set()
-}
+})()
 
 /** 是否为可代理的 https 外链（防 SSRF：仅白名单主机） */
 export function isProxyableImageUrl(src: string): boolean {
@@ -27,7 +27,7 @@ export function isProxyableImageUrl(src: string): boolean {
     if (!t || !/^https:\/\//i.test(t)) return false
     try {
         const u = new URL(t)
-        return !u.username && !u.password && !u.port && allowedImageHosts().has(u.hostname.toLowerCase())
+        return !u.username && !u.password && !u.port && ALLOWED_IMAGE_HOSTS.has(u.hostname.toLowerCase())
     } catch {
         return false
     }

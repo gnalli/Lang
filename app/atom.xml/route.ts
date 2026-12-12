@@ -6,14 +6,10 @@ import {
   getPostsForFeed,
   getSiteOrigin,
   latestFeedDate,
+  parseFeedDate,
 } from "@/lib/feed-shared"
 
 export const revalidate = 3600
-
-function toAtomDate(isoOrDate: string): string {
-  const d = new Date(isoOrDate)
-  return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString()
-}
 
 export async function GET() {
   const siteTitle = siteConfig.site.title.default
@@ -27,8 +23,11 @@ export async function GET() {
 
   const entriesXml = posts
     .map((post) => {
-      const pub = toAtomDate(post.date)
-      const upd = toAtomDate(post.updated?.trim() || post.date)
+      const pubDate = parseFeedDate(post.date)
+      const rawUpdDate = post.updated?.trim() ? parseFeedDate(post.updated) : pubDate
+      const updDate = rawUpdDate.getTime() < pubDate.getTime() ? pubDate : rawUpdDate
+      const pub = pubDate.toISOString()
+      const upd = updDate.toISOString()
       const categoriesXml = atomEntryCategoriesXml(post.categories)
       const categoriesBlock = categoriesXml ? `\n${categoriesXml}` : ""
       return `  <entry>

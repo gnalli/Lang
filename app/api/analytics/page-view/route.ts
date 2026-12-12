@@ -29,6 +29,17 @@ const bodySchema = z.object({
   slug: z.union([z.string().min(1).max(512), z.null()]).optional(),
 })
 
+function attachVisitorCookie(res: NextResponse, visitorId: string, isNewVisitor: boolean) {
+  if (!isNewVisitor) return
+  res.cookies.set(COOKIE, visitorId, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: COOKIE_MAX_AGE,
+  })
+}
+
 export async function POST(request: NextRequest) {
   const contentType = request.headers.get("content-type")?.toLowerCase() ?? ""
   if (!contentType.includes("application/json")) {
@@ -91,39 +102,32 @@ export async function POST(request: NextRequest) {
   const visitorId = hasValidVisitorId ? rawVisitorId : randomUUID()
   const isNewVisitor = !hasValidVisitorId
 
-  const debounceSince = new Date(
-    Date.now() - PAGE_VIEW_DEBOUNCE_MINUTES * 60 * 1000,
-  ).toISOString()
+  // 新访客持有刚生成的随机 UUID，不可能在 debounce 窗口内已有命中记录
+  if (hasValidVisitorId) {
+    const debounceSince = new Date(
+      Date.now() - PAGE_VIEW_DEBOUNCE_MINUTES * 60 * 1000,
+    ).toISOString()
 
-  let debounceQuery = supabase
-    .from("page_views")
-    .select("id")
-    .eq("visitor_id", visitorId)
-    .gte("created_at", debounceSince)
-    .limit(1)
+    let debounceQuery = supabase
+      .from("page_views")
+      .select("id")
+      .eq("visitor_id", visitorId)
+      .gte("created_at", debounceSince)
+      .limit(1)
 
-  debounceQuery = slug
-    ? debounceQuery.eq("slug", slug)
-    : debounceQuery.is("slug", null).eq("path", path)
+    debounceQuery = slug
+      ? debounceQuery.eq("slug", slug)
+      : debounceQuery.is("slug", null).eq("path", path)
 
-  const { data: recentHit, error: debounceError } = await debounceQuery
-  if (debounceError) {
-    console.error("[analytics] debounce query:", debounceError.message)
-    return NextResponse.json({ ok: false, reason: "db_error" }, { status: 500 })
-  }
-
-  if (recentHit?.length) {
-    const res = NextResponse.json({ ok: true, deduped: true })
-    if (isNewVisitor) {
-      res.cookies.set(COOKIE, visitorId, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
-        maxAge: COOKIE_MAX_AGE,
-      })
+    const { data: recentHit, error: debounceError } = await debounceQuery
+    if (debounceError) {
+      console.error("[analytics] debounce query:", debounceError.message)
+      return NextResponse.json({ ok: false, reason: "db_error" }, { status: 500 })
     }
-    return res
+
+    if (recentHit?.length) {
+      return NextResponse.json({ ok: true, deduped: true })
+    }
   }
 
   const { error } = await supabase.from("page_views").insert({
@@ -138,14 +142,6 @@ export async function POST(request: NextRequest) {
   }
 
   const res = NextResponse.json({ ok: true })
-  if (isNewVisitor) {
-    res.cookies.set(COOKIE, visitorId, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: COOKIE_MAX_AGE,
-    })
-  }
+  attachVisitorCookie(res, visitorId, isNewVisitor)
   return res
 }
