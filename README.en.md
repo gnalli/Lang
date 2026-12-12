@@ -112,17 +112,16 @@ To enable view counts and the 14-day site trends drawer, run [`data/supabase_ana
 ├── lib/                     # Site config, search index, TOC extraction, formatting, server helpers
 ├── patches/                 # patch-package patches
 ├── public/                  # Static assets, font slices, and Giscus theme CSS
-├── scripts/                 # Font subsetting script (subset-wenkai.py)
+├── scripts/                 # Repo policy check, pure helper unit tests, and font subsetting
 └── content-collections.ts   # Content Collections schema and MDX pipeline
 ```
 
-The GitHub Actions workflow [`.github/workflows/ci.yml`](https://github.com/gnalli/Lang/blob/main/.github/workflows/ci.yml) runs `npm ci`, `npm run typecheck`, `npm run lint`, and `npm run build` on every push and pull request.
+The GitHub Actions workflow [`.github/workflows/ci.yml`](https://github.com/gnalli/Lang/blob/main/.github/workflows/ci.yml) runs `npm ci`, `npm run policy`, `npm run test`, `npm run typecheck`, `npm run lint`, and `npm run build` on every push and pull request.
 
 ## Related Docs
 
-- [AGENTS.md](https://github.com/gnalli/Lang/blob/main/AGENTS.md) — Agent boundaries, runtime lock, repo gotchas, and verification workflow
-- [Architecture Decisions](https://github.com/gnalli/Lang/blob/main/docs/decisions.md) — RSC/Client boundaries, header offsets, WebGL architecture, and doc precedence
-- [Business Rules & Config](https://github.com/gnalli/Lang/blob/main/docs/business-rules.md) — Post schema, list row rules, works routing, and analytics allowlist
+- [AGENTS.md](https://github.com/gnalli/Lang/blob/main/AGENTS.md) — Agent boundaries, verification entrypoints, high-trigger gotchas, and pointers
+- [Architecture Decisions (ADR)](https://github.com/gnalli/Lang/blob/main/docs/adr.md) — Visual taste rules, WebGL/layout pitfalls, and patch/fallback decisions
 
 ## Related Work
 

@@ -112,17 +112,16 @@ Content Collections 在开发和构建期通过 [`content-collections.ts`](https
 ├── lib/                     # 站点配置、搜索索引、TOC 解析、格式化与服务端工具
 ├── patches/                 # patch-package 构建补丁
 ├── public/                  # 静态资源、字体分片与 Giscus 主题样式
-├── scripts/                 # 字体分片脚本（subset-wenkai.py）
+├── scripts/                 # 仓库策略校验（check-repo-policy.mjs）、纯函数单测与字体分片脚本
 └── content-collections.ts   # 内容集合与 MDX 编译配置
 ```
 
-GitHub Actions 工作流 [`.github/workflows/ci.yml`](https://github.com/gnalli/Lang/blob/main/.github/workflows/ci.yml) 在每次 `push` 和 `pull_request` 时依次运行 `npm ci`、`npm run typecheck`、`npm run lint` 与 `npm run build`。
+GitHub Actions 工作流 [`.github/workflows/ci.yml`](https://github.com/gnalli/Lang/blob/main/.github/workflows/ci.yml) 在每次 `push` 和 `pull_request` 时依次运行 `npm ci`、`npm run policy`、`npm run test`、`npm run typecheck`、`npm run lint` 与 `npm run build`。
 
 ## 相关文档
 
-- [AGENTS.md](https://github.com/gnalli/Lang/blob/main/AGENTS.md) — AI 协作边界、运行时锁定、常见坑点与验证流程
-- [Architecture Decisions](https://github.com/gnalli/Lang/blob/main/docs/decisions.md) — RSC / Client 边界、Header 偏移、WebGL 架构决策与文档优先级
-- [Business Rules & Config](https://github.com/gnalli/Lang/blob/main/docs/business-rules.md) — 内容 Schema、列表行规则、作品路由与统计白名单
+- [AGENTS.md](https://github.com/gnalli/Lang/blob/main/AGENTS.md) — AI 协作边界、运行时约束、高频避坑与验证入口
+- [Architecture Decisions (ADR)](https://github.com/gnalli/Lang/blob/main/docs/adr.md) — 视觉品味约束、WebGL / 布局陷阱与补丁降级决策
 
 ## 相关技术与项目
 
