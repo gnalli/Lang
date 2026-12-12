@@ -7,7 +7,7 @@ const FooterPhysics = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="relative mt-4 h-36 w-full sm:mt-5 sm:h-32" aria-hidden="true" />
+      <div className="relative mt-5 h-44 w-full sm:mt-6 sm:h-48" aria-hidden="true" />
     ),
   },
 )

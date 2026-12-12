@@ -146,7 +146,7 @@
     --sidebar-ring: #f8f4ee;
 }
 
-/* 内页页脚，不跟首页作品块走。文字用对侧色，否则同色底上看不见。 */
+/* 内页页脚与页面正文保持同一套明暗底色，文字跟随前景色；首页保持不变。 */
 [data-footer="home"] {
     --footer: #f8f4ee;
     --footer-foreground: #252525;
@@ -158,13 +158,13 @@
 }
 
 [data-footer="page"] {
-    --footer: #252525;
-    --footer-foreground: #f8f4ee;
+    --footer: var(--background);
+    --footer-foreground: var(--foreground);
 }
 
 .dark [data-footer="page"] {
-    --footer: #f8f4ee;
-    --footer-foreground: #252525;
+    --footer: var(--background);
+    --footer-foreground: var(--foreground);
 }
 
 @layer base {

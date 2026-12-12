@@ -854,7 +854,7 @@ export function FooterPhysics({
   const itemRefs = React.useRef<Partial<Record<ToyId, HTMLElement>>>({})
 
   const bodiesRef = React.useRef<BodyState[]>([])
-  const stageSizeRef = React.useRef({ width: 0, height: 128 })
+  const stageSizeRef = React.useRef({ width: 0, height: 192 })
   const dragRef = React.useRef<DragState | null>(null)
   const suppressClickUntilRef = React.useRef<Record<string, number>>({})
   const dropTimersRef = React.useRef<number[]>([])
@@ -1500,7 +1500,7 @@ export function FooterPhysics({
   return (
     <div
       ref={stageRef}
-      className="relative mt-4 h-36 w-full select-none sm:mt-5 sm:h-32"
+      className="relative mt-5 h-44 w-full select-none sm:mt-6 sm:h-48"
       aria-label="页脚物理摆件互动区"
     >
       <a

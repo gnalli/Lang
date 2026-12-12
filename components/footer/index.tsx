@@ -20,36 +20,43 @@ export default function Footer({ variant = "home" }: { variant?: "home" | "page"
       )}
     >
       <div className="w-full pb-[env(safe-area-inset-bottom,0px)]">
-        <div className="mx-auto max-w-6xl px-4 pt-8 pb-5 sm:px-6 sm:pt-9 sm:pb-6">
-          <div className="relative z-10 flex flex-col items-center gap-3 text-center md:flex-row md:items-center md:justify-between md:text-left">
-            <nav
-              aria-label="页脚导航"
-              className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 md:justify-start"
-            >
-              {SITE_FOOTER_LINKS.map((item) =>
-                item.native ? (
-                  <a key={item.href} href={item.href} className={footerLinkClass}>
-                    {item.label}
-                  </a>
-                ) : (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    prefetch={false}
-                    className={footerLinkClass}
-                  >
-                    {item.label}
-                  </Link>
-                ),
-              )}
-            </nav>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div
+            className={cn(
+              "pt-10 pb-6 sm:pt-12 sm:pb-7",
+              variant === "page" && "border-t border-border",
+            )}
+          >
+            <div className="relative z-10 flex flex-col items-center gap-3 text-center md:flex-row md:items-center md:justify-between md:text-left">
+              <nav
+                aria-label="页脚导航"
+                className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 md:justify-start"
+              >
+                {SITE_FOOTER_LINKS.map((item) =>
+                  item.native ? (
+                    <a key={item.href} href={item.href} className={footerLinkClass}>
+                      {item.label}
+                    </a>
+                  ) : (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      prefetch={false}
+                      className={footerLinkClass}
+                    >
+                      {item.label}
+                    </Link>
+                  ),
+                )}
+              </nav>
 
-            <p className="text-sm text-footer-foreground/65">
-              © {year} {siteConfig.site.title.default}
-            </p>
+              <p className="text-sm text-footer-foreground/65">
+                © {year} {siteConfig.site.title.default}
+              </p>
+            </div>
+
+            <FooterPhysicsLoader githubUrl={github.url} twitterUrl={twitter.url} />
           </div>
-
-          <FooterPhysicsLoader githubUrl={github.url} twitterUrl={twitter.url} />
         </div>
       </div>
     </footer>
